@@ -1,3 +1,4 @@
+/*
 :root {
     --header-bg: rgb(184, 120, 244);
     --header-btn-bg: rgb(175, 75, 175);
@@ -10,68 +11,98 @@
     --card-bg: rgb(236, 228, 228);
     --shadow: #000000;
 }
+*/
 
-* {
+/*! generale */
+
+li{
+    margin-top: 5px;
+}
+
+
+html, body{
+    height: 100%;
+}
+
+body{
+    background: #8e8e8e;
+    font-family: "poppins", sans-serif;
     margin: 0;
     padding: 0;
-    box-sizing: border-box;
 }
 
-html, body {
-    margin: 0;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-}
-
-header {
-    height: 80px;
-    background-color: var(--header-bg);
-    display: flex;
-    width: 100%;
-    position: fixed;
-    top: 0;
-    z-index: 1000;
-    padding: 0 20px;
-    box-sizing: border-box;
-    align-items: center;
-}
-
-header h1 {
-    x: 2;
-    font-size: 30px;
-    font-family: "Montserrat", monospace;
-}
-
-header a {
+.btn{
+    display: inline-block;
+    background: #fff;
+    color: #000;
+    padding: 10px 20px;
+    border-radius: 5px;
     text-decoration: none;
-    color: var(--btn-text);
-    background-color: var(--header-btn-bg);
-    font-family: "Montserrat", monospace;
-    padding: 10px 25px;
-    border-radius: 50px;
-    font-weight: bold;
-    margin-left: 15px;
-    transition: color 0.3s, background 0.3s, transform 0.3s;
 }
 
-header a:hover {
-    background-color: var(--header-btn-bg-hover);
-    color: black;
-    transform: translateY(-4px);
+.animate{
+    -webkit-transition: all 0.3s ease-out ;
+            transition: all 0.3s ease-out ;
 }
 
-header .links {
-    display: flex;
-    gap: 15px;
-    align-self: center;
+p{
+    line-height: 22px;
 }
 
-nav {
-    min-height: 80px;
+
+.ml{
+    margin-left: 17%;
 }
 
-footer {
-    min-height: 40px;
-    background-color: var(--header-bg)
+/*! header */
+
+.header{
+    background: linear-gradient(to right, #ffffff, #000000); 
+
+}
+
+
+.header__logo img{
+    float: left;
+    display: block;
+    height: 68.4px;
+}
+
+
+
+.header__menu{
+    float: right;
+    margin: 0;
+    padding: 0;
+}
+
+.header__menu__item{
+    display: inline-block;
+}
+
+.header__menu__item a{
+    color: #fff;
+    display: block;
+    padding: 25px;
+}
+
+.header__menu__item a:hover{
+    background: #fff;
+    color: #000;
+}
+
+
+.header__icon-bar{
+    display: block;
+    float: right;
+    padding: 15px;
+    display: none;
+}
+
+.header__icon-bar span{
+    display: block;
+    height: 3px;
+    width: 30px;
+    background: #fff;
+    margin-bottom: 5px;
 }

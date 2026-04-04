@@ -11,18 +11,22 @@
         {% block extra_css %}{% endblock %}
     </head>
     <body>
-        <header>
-            <img src="" alt="">
-            <h1>LUNA</h1>
-            <div class="links">
-                <a href="">Home</a></li>
-                <a href="">Login</a></li>
-                <a href="">Register</a></li>
-                <a href="">Videos</a></li>
-                <a href="">About us</a></li>
-                <a href="">Contact Us</a></li>
-            </div>
-        </header>
+        <header class="clearfix">
+        <a href="" class="header__logo"><img src="static/img/logo/Screenshot_2025-08-06_alle_14.02.45-removebg-preview.png" alt=""></a>
+        <a href="" class="header__icon-bar">
+            <span></span>
+            <span></span>
+            <span></span>
+        </a>
+        <ul class="header__menu animate">
+            <li class="header__menu__item"><a href="">Home</a></li>
+            <li class="header__menu__item"><a href="">Login</a></li>
+            <li class="header__menu__item"><a href="">Register</a></li>
+            <li class="header__menu__item"><a href="">Videos</a></li>
+            <li class="header__menu__item"><a href="">About us</a></li>
+            <li class="header__menu__item"><a href="">Contact Us</a></li>
+        </ul>
+    </header>
 
         {% block content %}
         {% endblock %}
