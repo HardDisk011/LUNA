@@ -1,24 +1,68 @@
 from flask import Flask, request, render_template, send_file, jsonify, session, redirect, url_for
+from flask_sqlalchemy import SQLAlchemy
+from werkzeug.security import generate_password_hash, check_password_hash
 from io import BytesIO
 import os, sys, secrets
-import database, pdfgen
+
 sys.path.insert(0, os.path.dirname(__file__))
 from helpers import ai, summarize_pdf
 
+# ------------------ APP ------------------
 app = Flask(__name__)
-app.secret_key = secrets.token_hex(16)  # serve per identificare le sessioni
-database.init()
+app.secret_key = secrets.token_hex(16)
+
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///luna.db'
+db = SQLAlchemy(app)
 
 FILE_GEN = ["pdf", "genera"]
 
 UPLOAD_FOLDER = "uploads"
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
-# Dizionario per memorizzare chat per sessione
-user_chats = {}  # { session_id: [('user', 'msg'), ('ai', 'reply')] }
+# ------------------ MODEL ------------------
+class User(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
 
-# Dizionario semplice utenti (solo per esempio, senza password)
-users_db = {}  # {username: { 'username': username }}
+# crea DB
+with app.app_context():
+    db.create_all()
+
+# ------------------ CHAT STORAGE ------------------
+user_chats = {}  # {user_id: [(sender, msg)]}
+
+
+# ------------------ REGISTER ------------------
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    if request.method == 'POST':
+        username = request.form.get('username', '').strip()
+        password = request.form.get('password', '').strip()
+        confirm_password = request.form.get('confirm_password', '').strip()
+
+        if not username or not password:
+            return render_template('register.html', error="Compila tutti i campi")
+
+        if password != confirm_password:
+            return render_template('register.html', error="Le password non coincidono")
+
+        if User.query.filter_by(username=username).first():
+            return render_template('register.html', error="Username già esistente")
+
+        hashed_password = generate_password_hash(password)
+
+        new_user = User(
+            username=username,
+            password=hashed_password
+        )
+
+        db.session.add(new_user)
+        db.session.commit()
+
+        return redirect(url_for('login'))
+
+    return render_template('register.html')
 
 
 # ------------------ LOGIN ------------------
@@ -26,15 +70,16 @@ users_db = {}  # {username: { 'username': username }}
 def login():
     if request.method == 'POST':
         username = request.form.get('username', '').strip()
-        if not username:
-            return render_template('login.html', error="Inserisci un username valido")
+        password = request.form.get('password', '').strip()
 
-        # Registrazione/creazione utente se non esiste
-        if username not in users_db:
-            users_db[username] = {'username': username}
+        user = User.query.filter_by(username=username).first()
 
-        session['username'] = username
-        session['id'] = secrets.token_hex(8)  # ID univoco della sessione
+        if not user or not check_password_hash(user.password, password):
+            return render_template('login.html', error="Credenziali non valide")
+
+        session['user_id'] = user.id
+        session['username'] = user.username
+
         return redirect(url_for('home'))
 
     return render_template('login.html')
@@ -50,78 +95,63 @@ def logout():
 # ------------------ HOME CHAT ------------------
 @app.route('/', methods=['GET', 'POST'])
 def home():
-    if 'username' not in session:
+    if 'user_id' not in session:
         return redirect(url_for('login'))
 
-    session_id = session['id']
+    user_id = session['user_id']
     username = session['username']
 
-    # Recupera o inizializza la chat dell'utente
-    chat_history = user_chats.get(session_id, [])
+    chat_history = user_chats.get(user_id, [])
 
     is_ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
-    new_msgs = []
 
     if request.method == 'POST':
         user_message = request.form.get('message', '').strip()
         pdf_file = request.files.get('pdf_file')
 
-        # ---------- 1️⃣ Upload PDF ----------
+        # ---------- PDF UPLOAD ----------
         if pdf_file and pdf_file.filename != '':
             filepath = os.path.join(UPLOAD_FOLDER, pdf_file.filename)
             pdf_file.save(filepath)
+
             summary, out_pdf_path = summarize_pdf(filepath)
 
-            chat_history.append(('user', f"[PDF caricato: {pdf_file.filename}]"))
-            chat_history.append(('ai', "PDF pronto per il download"))
-            user_chats[session_id] = chat_history
+            chat_history.append(('user', f"[PDF: {pdf_file.filename}]"))
+            chat_history.append(('ai', "PDF pronto"))
+
+            user_chats[user_id] = chat_history
 
             if is_ajax:
                 with open(out_pdf_path, "rb") as f:
                     pdf_bytes = f.read().hex()
+
                 return jsonify({
-                    'messages': [{'sender':'ai','message':"PDF pronto per il download"}],
+                    'messages': [{'sender': 'ai', 'message': "PDF pronto"}],
                     'download': os.path.basename(out_pdf_path),
                     'pdf_bytes': pdf_bytes
                 })
 
-            return send_file(out_pdf_path, as_attachment=True, download_name=os.path.basename(out_pdf_path))
+            return send_file(out_pdf_path, as_attachment=True)
 
-        # ---------- 2️⃣ Messaggio normale / Generazione PDF ----------
+        # ---------- MESSAGGI ----------
         elif user_message:
             chat_history.append(('user', user_message))
-            if any(word in user_message.lower() for word in FILE_GEN):
-                pdf_stream, docx_stream, _ = pdfgen.generate_study_pdf(
-                    question=user_message,
-                    chat_history=chat_history
-                )
-                chat_history.append(('ai', "PDF pronto per il download"))
-                user_chats[session_id] = chat_history
 
-                if is_ajax:
-                    return jsonify({
-                        'messages': [{'sender':'ai','message':"PDF pronto per il download"}],
-                        'download': 'studio.pdf',
-                        'pdf_bytes': pdf_stream.getvalue().hex()
-                    })
+            # RISPOSTA AI
+        else:
+            reply = ai(user_message, chat_history)
 
-                return send_file(
-                    BytesIO(pdf_stream.getbuffer()),
-                    as_attachment=True,
-                    download_name="studio.pdf",
-                    mimetype="application/pdf"
-                )
-            else:
-                reply = ai(user_message, chat_history)
-                database.logs(inString=user_message, outString=reply)
-                chat_history.append(('ai', reply))
-                user_chats[session_id] = chat_history
+            chat_history.append(('ai', reply))
+            user_chats[user_id] = chat_history
 
-                if is_ajax:
-                    return jsonify({'messages':[{'sender':'ai','message':reply}]})
+            if is_ajax:
+                return jsonify({
+                    'messages': [{'sender': 'ai', 'message': reply}]
+                })
 
     return render_template('home.html', chat_history=chat_history, username=username)
 
 
+# ------------------ RUN ------------------
 if __name__ == '__main__':
     app.run(host='0.0.0.0', port=5050, debug=True)
