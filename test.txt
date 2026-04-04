@@ -1,0 +1,5 @@
+bytez
+pyPDF2
+reportlab
+werkzeug
+io
