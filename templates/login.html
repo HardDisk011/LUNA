@@ -2,7 +2,12 @@
 
 {% block title %}Login - LUNA{% endblock %}
 
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='login.css')}}">
+{% endblock %}
+
 {% block content %}
+<nav></nav>
     <div class="login_container">
         <h2>Login</h2>
         <form method="POST" action="{{ url_for('login') }}">

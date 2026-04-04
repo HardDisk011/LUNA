@@ -1,16 +1,15 @@
 .login_container {
-    background-color: rgb(236, 228, 228);
+    background-color: var(--card-bg);
     max-width: 500px;
     margin: 50px auto;
     padding: 20px;
-    height: fit-content;
-    box-sizing: 0 0 10px #000000;
+    box-shadow: 0 0 10px var(--shadow);
     border-radius: 20px;
     transition: box-shadow 0.3s, transform 0.4s;
 }
 
 .login_container:hover {
-    box-shadow: 0 0 20px #000000;
+    box-shadow: 0 0 20px var(--shadow);
     transform: scale(1.01);
 }
 
@@ -23,4 +22,42 @@
 
 label {
     font-family: "Montserrat", monospace;
+    font-weight: bold;
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    margin: 20px;
+}
+
+input {
+    font-family: "Montserrat", monospace;
+    border-radius: 10px;
+    height: 30px;
+    width: 200px;
+    font-size: 14px;
+}
+
+.login_container button {
+    font-family: "Montserrat", monospace;
+    font-weight: bold;
+    background-color: var(--btn-bg);
+    color: var(--btn-text);
+    padding: 10px;
+    border-radius: 10px;
+    margin: 10px;
+    transition: background 0.3s, color 0.3s, transform 0.3s;
+}
+
+.login_container button:hover {
+    background-color: var(--btn-bg-hover);
+    color: var(--btn-text-hover);
+    transform: scale(1.07);
+    cursor: pointer;
+}
+
+.login_container button:disabled {
+    background-color: var(--disabled-btn);
+    transform: scale(0.9);
 }

@@ -1,3 +1,16 @@
+:root {
+    --header-bg: rgb(184, 120, 244);
+    --header-btn-bg: rgb(175, 75, 175);
+    --header-btn-bg-hover: #e644f5;
+    --btn-bg: #4c3cab;
+    --btn-bg-hover: #44ced8;
+    --btn-text: #ffffff;
+    --btn-text-hover: #000000;
+    --disabled-btn: #616161;
+    --card-bg: rgb(236, 228, 228);
+    --shadow: #000000;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -13,7 +26,7 @@ html, body {
 
 header {
     height: 80px;
-    background-color: rgb(184, 120, 244);
+    background-color: var(--header-bg);
     display: flex;
     width: 100%;
     position: fixed;
@@ -32,17 +45,33 @@ header h1 {
 
 header a {
     text-decoration: none;
-    color: white;
-    background-color: rgb(175, 75, 175);
+    color: var(--btn-text);
+    background-color: var(--header-btn-bg);
     font-family: "Montserrat", monospace;
     padding: 10px 25px;
     border-radius: 50px;
     font-weight: bold;
     margin-left: 15px;
+    transition: color 0.3s, background 0.3s, transform 0.3s;
+}
+
+header a:hover {
+    background-color: var(--header-btn-bg-hover);
+    color: black;
+    transform: translateY(-4px);
 }
 
 header .links {
     display: flex;
     gap: 15px;
-    align-items: end;
+    align-self: center;
+}
+
+nav {
+    min-height: 80px;
+}
+
+footer {
+    min-height: 40px;
+    background-color: var(--header-bg)
 }

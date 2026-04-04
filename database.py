@@ -60,3 +60,10 @@ def get_chat_history(email):
     )
     return db.fetchall()
 
+# Bro fai al volo ste due funzioni
+
+def is_email_registered(email):
+    pass
+
+def register_user(name, email, password):
+    pass

@@ -47,12 +47,41 @@ def home():
     chat_history = database.get_chat_history(email)
     return render_template('home.html', chat_history=chat_history)
 
+# =========================
+# REGISTER
+# =========================
+@app.route('/register', methods=['GET', 'POST'])
+def register():
+    error = None
+    if request.method == 'POST':
+        name = request.form.get('name').strip()
+        email = request.form.get('email').strip()
+        password = request.form.get('password')
+        confirm_password = request.form.get('confirm_password')
+
+        # controlli base
+        if not name or not email or not password or not confirm_password:
+            error = "Compila tutti i campi."
+        elif password != confirm_password:
+            error = "Le password non corrispondono."
+        elif database.is_email_registered(email):
+            error = "Email già registrata."
+
+        if not error:
+            # salva utente
+            database.register_user(name=name, email=email, password=password)
+            # login automatico dopo registrazione
+            session['user_email'] = email
+            session['user_name'] = name
+            return redirect('/')
+
+    return render_template('register.html', error=error)
 
 # =========================
 # LOGIN
 # =========================
 @app.route('/login', methods=['GET', 'POST'])
-def login_route():
+def login():
     if request.method == 'POST':
         email = request.form.get('email')
         password = request.form.get('password')
