@@ -1,12 +1,14 @@
 * {
     margin: 0;
     padding: 0;
+    box-sizing: border-box;
 }
 
-body {
+html, body {
     margin: 0;
     flex-direction: column;
     align-items: center;
+    text-align: center;
 }
 
 header {
@@ -15,6 +17,7 @@ header {
     display: flex;
     width: 100%;
     position: fixed;
+    top: 0;
     z-index: 1000;
     padding: 0 20px;
     box-sizing: border-box;
@@ -36,4 +39,10 @@ header a {
     border-radius: 50px;
     font-weight: bold;
     margin-left: 15px;
+}
+
+header .links {
+    display: flex;
+    gap: 15px;
+    align-items: end;
 }

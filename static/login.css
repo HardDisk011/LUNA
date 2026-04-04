@@ -4,6 +4,23 @@
     margin: 50px auto;
     padding: 20px;
     height: fit-content;
+    box-sizing: 0 0 10px #000000;
     border-radius: 20px;
     transition: box-shadow 0.3s, transform 0.4s;
+}
+
+.login_container:hover {
+    box-shadow: 0 0 20px #000000;
+    transform: scale(1.01);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin: 10px;
+}
+
+label {
+    font-family: "Montserrat", monospace;
 }
