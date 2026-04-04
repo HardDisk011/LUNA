@@ -21,7 +21,7 @@
 }
 
 label {
-    font-family: "Montserrat", monospace;
+    font-family: "Inter", monospace;
     font-weight: bold;
 }
 
@@ -32,7 +32,7 @@ label {
 }
 
 input {
-    font-family: "Montserrat", monospace;
+    font-family: "Inter", monospace;
     border-radius: 10px;
     height: 30px;
     width: 200px;
@@ -40,7 +40,7 @@ input {
 }
 
 .login_container button {
-    font-family: "Montserrat", monospace;
+    font-family: "Inter", monospace;
     font-weight: bold;
     background-color: var(--btn-bg);
     color: var(--btn-text);

@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>LUNA</title>
+</head>
+
+<body>
+
+    <header>
+        <h1>LUNA</h1>
+        <div class="toggle" id="themeToggle">◐</div>
+    </header>
+
+    <main>
+        <div class="welcome" id="welcome">
+            <div class="welcome-box">
+                <h2>LUNA</h2>
+                <p>Studia meglio. Più veloce.</p>
+                <div class="suggestions">
+                    <button type="button" class="suggestion">Spiegami il piano inclinato</button>
+                    <button type="button" class="suggestion">Fammi domande su storia</button>
+                    <button type="button" class="suggestion">Testami su matematica</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat" id="chat">
+            {% for sender, message in chat_history %}
+            <div class="msg {{ sender }}">{{ message|safe }}</div>
+            {% endfor %}
+        </div>
+
+        <form id="form" enctype="multipart/form-data">
+            <button type="button" id="fileUploadBtn">📄 Carica PDF
+                <span id="fileUploadedBadge">✔</span>
+            </button>
+            <input type="file" name="pdf_file" id="fileInput" accept=".pdf">
+            <input type="text" name="message" placeholder="Scrivi..." autocomplete="off">
+            <button type="submit">Invia</button>
+        </form>
+
+    </main>
+
+    <script>
+        const chat = document.getElementById("chat");
+
+        function scrollChat() {
+            chat.scrollTop = chat.scrollHeight;
+        }
+        scrollChat();
+
+        // theme toggle
+        const toggle = document.getElementById("themeToggle");
+        if (localStorage.getItem("theme") === "dark") {
+            document.body.classList.add("dark");
+        }
+
+        toggle.addEventListener("click", () => {
+            document.body.classList.toggle("dark");
+            localStorage.setItem(
+                "theme",
+                document.body.classList.contains("dark") ? "dark" : "light"
+            );
+        });
+
+        // suggestion buttons
+        document.querySelectorAll(".suggestion").forEach(btn => {
+            btn.addEventListener("click", () => {
+                const input = document.querySelector("input[name='message']");
+                input.value = btn.innerText;
+                input.focus();
+            });
+        });
+
+        // file upload button
+        const fileBtn = document.getElementById("fileUploadBtn");
+        const fileInput = document.getElementById("fileInput");
+        const badge = document.getElementById("fileUploadedBadge");
+
+        fileBtn.addEventListener("click", () => fileInput.click());
+
+        fileInput.addEventListener("change", () => {
+            if (fileInput.files.length > 0) {
+                badge.style.display = "inline";
+                fileBtn.innerText = "📄 PDF caricato";
+            } else {
+                badge.style.display = "none";
+                fileBtn.innerText = "📄 Carica PDF";
+            }
+            fileBtn.appendChild(badge);
+        });
+
+        // add message helper
+        function addMessage(sender, msg) {
+            const div = document.createElement("div");
+            div.className = "msg " + sender;
+            div.innerHTML = msg;
+            chat.appendChild(div);
+
+            document.body.classList.add("has-messages");
+            scrollChat();
+        }
+
+        // download PDF helper (FIX 🔥)
+        function downloadPDF(filename, hexData) {
+            try {
+                const bytes = new Uint8Array(
+                    hexData.match(/.{1,2}/g).map(byte => parseInt(byte, 16))
+                );
+
+                const blob = new Blob([bytes], { type: "application/pdf" });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = filename || "file.pdf";
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+
+                URL.revokeObjectURL(url);
+            } catch (err) {
+                console.error("Errore download PDF:", err);
+            }
+        }
+
+        // form submit with AJAX
+        const form = document.getElementById("form");
+
+        form.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+            const message = formData.get("message")?.trim();
+
+            // mostra subito messaggio utente (NO doppioni)
+            if (message) addMessage("user", message);
+
+            try {
+                const response = await fetch("/", {
+                    method: "POST",
+                    body: formData,
+                    headers: { "X-Requested-With": "XMLHttpRequest" }
+                });
+
+                if (response.headers.get("Content-Type")?.includes("application/json")) {
+                    const data = await response.json();
+
+                    // mostra solo risposta AI
+                    if (data.messages) {
+                        data.messages.forEach(msg => {
+                            addMessage(msg.sender, msg.message);
+                        });
+                    }
+
+                    // 🔥 DOWNLOAD PDF AUTOMATICO
+                    if (data.download && data.pdf_bytes) {
+                        downloadPDF(data.download, data.pdf_bytes);
+                    }
+                }
+
+            } catch (err) {
+                console.error("Errore richiesta:", err);
+            }
+
+            // reset UI
+            form.reset();
+            badge.style.display = "none";
+            fileBtn.innerText = "📄 Carica PDF";
+            fileBtn.appendChild(badge);
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,227 @@
+:root {
+    --bg: #f5f5f7;
+    --card: #ffffff;
+    --text: #1d1d1f;
+    --subtle: #86868b;
+    --accent: #0071e3;
+    --success: #34a853;
+}
+
+[data-theme="dark"] {
+    --bg: #000;
+    --card: #1c1c1e;
+    --text: #f5f5f7;
+    --subtle: #8e8e93;
+    --accent: #0a84ff;
+    --success: #30c75c;
+}
+
+body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+}
+
+header {
+    padding: .8rem 1rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    backdrop-filter: blur(10px);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: var(--bg);
+}
+
+header h1 {
+    font-size: 1rem;
+    margin: 0;
+}
+
+.toggle {
+    cursor: pointer;
+    opacity: .6;
+}
+
+main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    max-width: 720px;
+    width: 100%;
+    margin: 0 auto;
+    padding: .5rem;
+    position: relative;
+}
+
+.welcome {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0 1rem;
+}
+
+.welcome-box {
+    max-width: 280px;
+}
+
+.welcome h2 {
+    font-size: 1.8rem;
+    margin: 0;
+}
+
+.welcome p {
+    font-size: .9rem;
+    color: var(--subtle);
+    margin: .4rem 0 1rem;
+}
+
+.suggestions {
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+}
+
+.suggestion {
+    border: none;
+    background: var(--card);
+    padding: .6rem .8rem;
+    border-radius: 999px;
+    font-size: .85rem;
+    cursor: pointer;
+    color: var(--text);
+}
+
+.chat {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: .4rem;
+    padding: .5rem;
+    scroll-behavior: smooth;
+}
+
+.msg {
+    max-width: 85%;
+    padding: .7rem .9rem;
+    border-radius: 16px;
+    font-size: .9rem;
+    animation: fade .2s ease;
+    word-wrap: break-word;
+    word-break: break-word;
+}
+
+.user {
+    align-self: flex-end;
+    background: var(--accent);
+    color: white;
+}
+
+.ai {
+    align-self: flex-start;
+    background: var(--card);
+    border: 1px solid rgba(0, 0, 0, .05);
+}
+
+body.dark .ai {
+    border: 1px solid rgba(255, 255, 255, .08);
+}
+
+form {
+    display: flex;
+    gap: .5rem;
+    padding: .5rem;
+    padding-bottom: env(safe-area-inset-bottom);
+    background: var(--bg);
+    position: sticky;
+    bottom: 0;
+    z-index: 10;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+input[type="text"] {
+    flex: 1 1 60%;
+    padding: .8rem 1rem;
+    border-radius: 999px;
+    border: none;
+    outline: none;
+    font-size: 16px;
+    background: var(--card);
+    color: var(--text);
+}
+
+button {
+    border: none;
+    border-radius: 999px;
+    padding: 0 1rem;
+    background: var(--accent);
+    color: white;
+    font-size: .9rem;
+    cursor: pointer;
+}
+
+#fileUploadBtn {
+    flex: 0 0 auto;
+    background: var(--success);
+    margin-right: .5rem;
+    position: relative;
+}
+
+#fileUploadedBadge {
+    position: absolute;
+    top: -8px;
+    right: -8px;
+    background: var(--success);
+    color: white;
+    font-size: .7rem;
+    padding: 0 6px;
+    border-radius: 999px;
+    display: none;
+}
+
+#fileInput {
+    display: none;
+}
+
+body.has-messages .welcome {
+    display: none;
+}
+
+@keyframes fade {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (max-width:480px) {
+    .welcome-box {
+        max-width: 90%;
+    }
+    input[type="text"] {
+        flex: 1 1 100%;
+        margin-bottom: .3rem;
+    }
+    button {
+        font-size: .85rem;
+        padding: 0 .8rem;
+    }
+    #fileUploadBtn {
+        margin-bottom: .3rem;
+        width: 100%;
+    }
+}

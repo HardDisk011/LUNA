@@ -11,6 +11,19 @@
     --shadow: #000000;
 }
 
+[data-theme="dark"] {
+    --header-bg: rgb(194, 42, 232);
+    --header-btn-bg: rgb(40, 167, 20);
+    --header-btn-bg-hover: #000000;
+    --btn-bg: #238921;
+    --btn-bg-hover: #44ced8;
+    --btn-text: #ffffff;
+    --btn-text-hover: #000000;
+    --disabled-btn: #616161;
+    --card-bg: rgb(91, 15, 15);
+    --shadow: #4dff00;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -40,19 +53,23 @@ header {
 header h1 {
     x: 2;
     font-size: 30px;
-    font-family: "Montserrat", monospace;
+    font-family: "Inter", monospace;
 }
 
 header a {
     text-decoration: none;
     color: var(--btn-text);
     background-color: var(--header-btn-bg);
-    font-family: "Montserrat", monospace;
+    font-family: "Inter", monospace;
     padding: 10px 25px;
     border-radius: 50px;
     font-weight: bold;
     margin-left: 15px;
     transition: color 0.3s, background 0.3s, transform 0.3s;
+}
+
+header button {
+
 }
 
 header a:hover {
