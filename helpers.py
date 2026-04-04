@@ -1,10 +1,5 @@
-import time, os
+import os
 from bytez import Bytez
-from PyPDF2 import PdfReader
-from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
-from reportlab.lib.pagesizes import A4
-from reportlab.lib.styles import getSampleStyleSheet
-from reportlab.lib.units import cm
 
 # =========================
 # CONFIGURAZIONE API
@@ -51,45 +46,17 @@ Contesto chat: {chat_history}
 Input:'''
 
     prompt = f"{prerequisites} {question}"
-    results = model.run([{"role": "user", "content": prompt}])
+
+    results = model.run([
+        {"role": "user", "content": prompt}
+    ])
+
     if results.error:
         raise Exception(f"Errore modello: {results.error}")
 
     output = results.output
+
     if isinstance(output, dict) and "content" in output:
-        answer = output["content"]
-    else:
-        answer = str(output)
-    return answer
+        return output["content"]
 
-# =========================
-# FUNZIONE RIASSUNTO PDF
-# =========================
-def summarize_pdf(filepath):
-    reader = PdfReader(filepath)
-    raw_text = "".join([page.extract_text() + "\n" for page in reader.pages if page.extract_text()])
-
-    prompt = f"Leggi questo testo e crea un riassunto chiaro, semplice e leggibile pronto per PDF, con paragrafi separati. NON usare markdown o simili, solo testo PIATTO. Ecco il file: \n{raw_text}"
-    results = model.run([{"role": "user", "content": prompt}])
-    summary = results.output.get("content", str(results.output)) if not results.error else f"Errore AI: {results.error}"
-
-    # crea PDF
-    pdf_filename = os.path.splitext(os.path.basename(filepath))[0] + "_summary.pdf"
-    pdf_path = os.path.join("uploads", pdf_filename)
-    os.makedirs("uploads", exist_ok=True)
-
-    styles = getSampleStyleSheet()
-    doc = SimpleDocTemplate(pdf_path, pagesize=A4,
-                            rightMargin=2*cm, leftMargin=2*cm,
-                            topMargin=2*cm, bottomMargin=2*cm)
-    story = [Paragraph("Riassunto PDF", styles["Heading1"]), Spacer(1, 12)]
-
-    # separa il summary in paragrafi su newline
-    for para in summary.split("\n\n"):
-        para = para.strip()
-        if para:
-            story.append(Paragraph(para, styles["Normal"]))
-            story.append(Spacer(1, 8))  # spazio tra paragrafi
-
-    doc.build(story)
-    return summary, pdf_path
+    return str(output)
