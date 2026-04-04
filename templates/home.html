@@ -1,19 +1,12 @@
-<!DOCTYPE html>
-<html lang="it">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-    <title>LUNA</title>
-</head>
+{% block title %}LUNA{% endblock %}
 
-<body>
+{% block extra_css %}
+<link rel="stylesheet" href="{{ url_for('static', filename='home.css') }}">
+{% endblock %}
 
-    <header>
-        <h1>LUNA</h1>
-        <div class="toggle" id="themeToggle">◐</div>
-    </header>
-
+{% block content %}
     <main>
         <div class="welcome" id="welcome">
             <div class="welcome-box">
@@ -173,7 +166,4 @@
             fileBtn.appendChild(badge);
         });
     </script>
-
-</body>
-
-</html>
+{% endblock %}

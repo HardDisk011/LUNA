@@ -69,7 +69,9 @@ header a {
 }
 
 header button {
-
+    align-items: end;
+    align-self: flex-end;
+    z-index: 1001;
 }
 
 header a:hover {
