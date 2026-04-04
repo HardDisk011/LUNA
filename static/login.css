@@ -1,4 +1,9 @@
 .login_container {
-    background-color: rgb(253, 253, 248);
-    
+    background-color: rgb(236, 228, 228);
+    max-width: 500px;
+    margin: 50px auto;
+    padding: 20px;
+    height: fit-content;
+    border-radius: 20px;
+    transition: box-shadow 0.3s, transform 0.4s;
 }
