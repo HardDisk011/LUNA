@@ -1,3 +1,28 @@
 header {
-    height: 20px;
+    height: 80px;
+    background-color: rgb(184, 120, 244);
+    display: flex;
+    width: 100%;
+    position: fixed;
+    z-index: 1000;
+    padding: 0 20px;
+    box-sizing: border-box;
+    align-items: center;
+}
+
+header h1 {
+    x: 2;
+    font-size: 30px;
+    font-family: "Montserrat", monospace;
+}
+
+header a {
+    text-decoration: none;
+    color: white;
+    background-color: rgb(175, 75, 175);
+    font-family: "Montserrat", monospace;
+    padding: 10px 25px;
+    border-radius: 50px;
+    font-weight: bold;
+    margin-left: 15px;
 }
