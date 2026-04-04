@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Login - LUNA{% endblock %}
+{% block title %}Accedi - LUNA{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='login.css')}}">
@@ -9,18 +9,31 @@
 {% block content %}
 <nav></nav>
     <div class="login_container">
-        <h2>Login</h2>
-        <form method="POST" action="{{ url_for('login') }}">
+        <h2>Accedi</h2>
+        <form method="POST" action="{{ url_for('login') }}" id="loginForm">
             <div class="form-group">
-                <label for="username">Username:</label>
-                <input type="text" class="form-control" id="username" name="username" required>
+                <label for="email">Email:</label>
+                <input type="text" class="form-control" id="email" name="email" required>
             </div>
             <div class="form-group">
                 <label for="password">Password:</label>
                 <input type="password" class="form-control" id="password" name="password" required>
             </div>
-            <button type="submit" class="btn btn-primary">Login</button>
+            <button type="submit" class="btn btn-primary" id="loginButton" disabled>Accedi</button>
             <p>Non hai un account? <a href="{{ url_for('register') }}">Registrati</a></p>
         </form>
+        <script>
+            const loginForm = document.getElementById("loginForm");
+            const loginButton = document.getElementById("loginButton")
+
+            function checkLoginForm() {
+                const email = document.getElementById("email").value.trim();
+                const password = document.getElementById("password").value.trim();
+
+                loginButton.disabled = !(email && password);
+            }
+
+            loginForm.addEventListener("input", checkLoginForm);
+        </script>
     </div>
 {% endblock %}
