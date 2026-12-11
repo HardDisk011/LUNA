@@ -1,4 +1,4 @@
-const CACHE = 'luna-shell-v2'
+const CACHE = 'luna-shell-v3'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg']
 
 self.addEventListener('install', (event) => {

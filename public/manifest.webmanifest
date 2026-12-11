@@ -4,8 +4,8 @@
   "description": "Assistente di studio locale, backend Python e Ollama.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#04080f",
-  "theme_color": "#04080f",
+  "background_color": "#0c0d10",
+  "theme_color": "#0c0d10",
   "icons": [
     {
       "src": "/icon.svg",

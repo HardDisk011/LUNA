@@ -12,7 +12,7 @@ describe('pwa assets', () => {
     expect(manifest.name).toContain('L.U.N.A.')
     expect(manifest.display).toBe('standalone')
     const sw = readFileSync(resolve(root, 'public/sw.js'), 'utf8')
-    expect(sw).toContain("const CACHE = 'luna-shell-v2'")
+    expect(sw).toContain("const CACHE = 'luna-shell-v3'")
     expect(sw).toContain("url.pathname.startsWith('/api/')")
   })
 })
