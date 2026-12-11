@@ -89,8 +89,10 @@ export interface ChatRequest {
   system?: string
   format?: 'json'
   options?: ChatOptions
+  think?: boolean
   signal?: AbortSignal
   onContent?: (content: string) => void
+  onStatus?: (status: string) => void
 }
 
 export interface CompletionResult {
@@ -147,22 +149,27 @@ export async function deleteModel(name: string): Promise<void> {
 export async function streamChat(request: ChatRequest): Promise<StreamResult> {
   let response: Response
   try {
-    response = await fetch(api('/chat'), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      signal: request.signal,
-      body: JSON.stringify({
-        model: request.model,
-        stream: true,
-        think: false,
-        format: request.format,
-        options: request.options,
-        messages: [
-          { role: 'system', content: request.system ?? SYSTEM_PROMPT },
-          ...request.messages,
-        ],
-      }),
-    })
+    response = await withRetry(async () => {
+      request.onStatus?.('Connessione a Ollama…')
+      const res = await fetch(api('/chat'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: request.signal,
+        body: JSON.stringify({
+          model: request.model,
+          stream: true,
+          think: request.think ?? false,
+          format: request.format,
+          options: request.options,
+          messages: [
+            { role: 'system', content: request.system ?? SYSTEM_PROMPT },
+            ...request.messages,
+          ],
+        }),
+      })
+      if (!res.ok && res.status >= 500) throw new Error(`HTTP ${res.status}`)
+      return res
+    }, 1, request.signal)
   } catch (error) {
     throw networkError(error, 'Ollama non è raggiungibile. Avvia Ollama e riprova.')
   }
@@ -243,8 +250,9 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
   let response: Response
   try {
     response = await withRetry(
-      () =>
-        fetchWithTimeout(
+      () => {
+        request.onStatus?.('Connessione a Ollama…')
+        return fetchWithTimeout(
           api('/chat'),
           {
             method: 'POST',
@@ -253,7 +261,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
             body: JSON.stringify({
               model: request.model,
               stream: false,
-              think: false,
+              think: request.think ?? false,
               format: request.format,
               options: request.options,
               messages: [
@@ -262,8 +270,9 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
               ],
             }),
           },
-          30000,
-        ),
+          60000,
+        )
+      },
       1,
       request.signal,
     )

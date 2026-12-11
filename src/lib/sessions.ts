@@ -11,6 +11,7 @@ export interface ChatSession {
   images: ContextImage[]
   summary: string
   facts: string[]
+  tags: string[]
 }
 
 interface SerializedFile {
@@ -81,6 +82,7 @@ const normalizeSession = (raw: Partial<ChatSession>): ChatSession => {
     images: Array.isArray(raw.images) ? raw.images : [],
     summary: typeof raw.summary === 'string' ? raw.summary : '',
     facts: Array.isArray(raw.facts) ? raw.facts.filter((fact): fact is string => typeof fact === 'string') : [],
+    tags: Array.isArray(raw.tags) ? raw.tags.filter((tag): tag is string => typeof tag === 'string').slice(0, 12) : [],
   }
 }
 
@@ -97,6 +99,7 @@ export function createSession(model: string): ChatSession {
     images: [],
     summary: '',
     facts: [],
+    tags: [],
   }
 }
 
@@ -215,21 +218,55 @@ const serialize = async (session: ChatSession): Promise<SerializedSession> => ({
   ),
 })
 
-export async function exportSession(session: ChatSession): Promise<void> {
-  const serialized = await serialize(session)
-  const blob = new Blob([JSON.stringify(serialized, null, 2)], { type: 'application/json;charset=utf-8' })
+const downloadBlob = (blob: Blob, name: string) => {
   const url = URL.createObjectURL(blob)
   const anchor = document.createElement('a')
   anchor.href = url
-  anchor.download = `luna-sessione-${new Date(session.updatedAt).toISOString().slice(0, 10)}.json`
+  anchor.download = name
   document.body.appendChild(anchor)
   anchor.click()
   anchor.remove()
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-export async function importSession(file: File): Promise<ChatSession> {
-  const parsed = JSON.parse(await file.text()) as Partial<SerializedSession>
+const toMarkdown = (session: ChatSession) => {
+  const lines = [
+    `# ${session.title}`,
+    '',
+    `- Modello: ${session.model || '—'}`,
+    `- Aggiornata: ${new Date(session.updatedAt).toLocaleString('it-IT')}`,
+    `- Tag: ${session.tags.length ? session.tags.join(', ') : '—'}`,
+    '',
+  ]
+  for (const message of session.messages) {
+    lines.push(`## ${message.role === 'user' ? 'Utente' : 'L.U.N.A.'}`)
+    lines.push('')
+    lines.push(message.content)
+    lines.push('')
+  }
+  return lines.join('\n')
+}
+
+export async function exportSession(session: ChatSession, format: 'json' | 'md' = 'json'): Promise<void> {
+  if (format === 'md') {
+    const blob = new Blob([toMarkdown(session)], { type: 'text/markdown;charset=utf-8' })
+    downloadBlob(blob, `luna-sessione-${new Date(session.updatedAt).toISOString().slice(0, 10)}.md`)
+    return
+  }
+  const serialized = await serialize(session)
+  const blob = new Blob([JSON.stringify(serialized, null, 2)], { type: 'application/json;charset=utf-8' })
+  downloadBlob(blob, `luna-sessione-${new Date(session.updatedAt).toISOString().slice(0, 10)}.json`)
+}
+
+export async function exportSessions(sessions: ChatSession[]): Promise<void> {
+  const serialized = await Promise.all(sessions.map(serialize))
+  const blob = new Blob([JSON.stringify({ version: 1, exportedAt: Date.now(), sessions: serialized }, null, 2)], {
+    type: 'application/json;charset=utf-8',
+  })
+  downloadBlob(blob, `luna-sessioni-${new Date().toISOString().slice(0, 10)}.json`)
+}
+
+const parseSession = (parsed: Partial<SerializedSession>): ChatSession => {
   if (!Array.isArray(parsed.messages)) throw new Error('File sessione non valido.')
   const files: ContextFile[] = Array.isArray(parsed.files)
     ? parsed.files.map((item) => ({
@@ -242,7 +279,7 @@ export async function importSession(file: File): Promise<ChatSession> {
       }))
     : []
   const now = Date.now()
-  return {
+  return normalizeSession({
     id: globalThis.crypto?.randomUUID?.() ?? `${now}-${Math.random().toString(16).slice(2)}`,
     title:
       typeof parsed.title === 'string' && parsed.title
@@ -256,5 +293,20 @@ export async function importSession(file: File): Promise<ChatSession> {
     images: Array.isArray(parsed.images) ? (parsed.images as ContextImage[]) : [],
     summary: typeof parsed.summary === 'string' ? parsed.summary : '',
     facts: Array.isArray(parsed.facts) ? parsed.facts.filter((fact): fact is string => typeof fact === 'string') : [],
+    tags: Array.isArray(parsed.tags) ? (parsed.tags as string[]) : [],
+  })
+}
+
+export async function importSession(file: File): Promise<ChatSession> {
+  const parsed = JSON.parse(await file.text()) as Partial<SerializedSession>
+  return parseSession(parsed)
+}
+
+export async function importSessions(file: File): Promise<ChatSession[]> {
+  const parsed = JSON.parse(await file.text()) as unknown
+  if (Array.isArray(parsed)) return parsed.map((item) => parseSession(item as Partial<SerializedSession>))
+  if (parsed && typeof parsed === 'object' && Array.isArray((parsed as { sessions?: unknown[] }).sessions)) {
+    return (parsed as { sessions: unknown[] }).sessions.map((item) => parseSession(item as Partial<SerializedSession>))
   }
+  return [parseSession(parsed as Partial<SerializedSession>)]
 }

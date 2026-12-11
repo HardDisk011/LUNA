@@ -197,6 +197,14 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
             />
             Riduci le animazioni
           </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={settings.deepReasoning}
+              onChange={(event) => update('deepReasoning', event.target.checked)}
+            />
+            Ragionamento profondo (più lento, più accurato)
+          </label>
         </section>
       </div>
 

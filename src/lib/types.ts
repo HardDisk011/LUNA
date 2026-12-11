@@ -63,6 +63,7 @@ export interface RequestSnapshot {
   messages: { role: string; content: string; images: number }[]
   trimmed: number
   estimatedTokens: number
+  deepReasoning: boolean
 }
 
 export const uid = () =>

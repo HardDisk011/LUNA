@@ -39,11 +39,14 @@ interface ChatProps {
   settings: ChatSettings
   streaming: boolean
   error: string | null
+  status: string | null
   ragMode: 'semantico' | 'lessicale' | null
   trimmedNotice: number
   contextUsage: number
   speakEnabled: boolean
   online: boolean
+  deepReasoning: boolean
+  onToggleDeepReasoning: () => void
   onSpeakToggle: () => void
   onSend: (text: string) => void
   onStop: () => void
@@ -83,11 +86,14 @@ export function Chat({
   settings,
   streaming,
   error,
+  status,
   ragMode,
   trimmedNotice,
   contextUsage,
   speakEnabled,
   online,
+  deepReasoning,
+  onToggleDeepReasoning,
   onSpeakToggle,
   onSend,
   onStop,
@@ -137,7 +143,7 @@ export function Chat({
   const submit = (event: FormEvent) => {
     event.preventDefault()
     const text = draft.trim()
-    if (!text || streaming) return
+    if (!text) return
     const exact = commands.find((command) => command.command === text.toLowerCase())
     if (exact?.action) {
       onSlashAction(exact.action)
@@ -250,6 +256,15 @@ export function Chat({
         <div className="chat-header-actions">
           <button type="button" className="icon-button" aria-label="Impostazioni rapide" onClick={onSettings}>
             <Settings2 size={14} />
+          </button>
+          <button
+            type="button"
+            className={`ghost-button${deepReasoning ? ' ghost-button--active' : ''}`}
+            title="Ragionamento profondo"
+            aria-pressed={deepReasoning}
+            onClick={onToggleDeepReasoning}
+          >
+            <Brain size={14} /> {deepReasoning ? 'Deep on' : 'Deep'}
           </button>
           <button
             type="button"
@@ -431,6 +446,7 @@ export function Chat({
         )}
 
         {!online && <div className="error-banner">Ollama offline: avvia `ollama serve` o `./run.sh` per chattare.</div>}
+        {status && !error && <div className="status-banner">{status}</div>}
         {error && <div className="error-banner">{error}</div>}
 
         {slashMatches.length > 0 && (
@@ -523,15 +539,14 @@ export function Chat({
 
           <span className="composer-hint">⏎ invia · ⇧⏎ nuova riga</span>
 
-          {streaming ? (
+          {streaming && (
             <button type="button" className="composer-button composer-button--stop" onClick={onStop}>
               <Square size={15} /> Ferma
             </button>
-          ) : (
-            <button type="submit" className="composer-button" disabled={!draft.trim()}>
-              Invia <ArrowUp size={15} />
-            </button>
           )}
+          <button type="submit" className="composer-button" disabled={!draft.trim()}>
+            {streaming ? 'Accoda' : 'Invia'} <ArrowUp size={15} />
+          </button>
         </div>
       </form>
 

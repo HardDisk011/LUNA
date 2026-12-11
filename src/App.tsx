@@ -1,6 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { AnimatePresence } from 'framer-motion'
-import { Activity, Columns3, Command, History, MoonStar, Play, Radio, Sparkles } from 'lucide-react'
 
 import { Artifacts } from './components/Artifacts'
 import { Benchmark } from './components/Benchmark'
@@ -39,7 +37,8 @@ import {
   createSession,
   deleteSessionRecord,
   exportSession,
-  importSession,
+  exportSessions,
+  importSessions,
   loadCurrentSessionId,
   loadSessions,
   saveCurrentSessionId,
@@ -74,7 +73,6 @@ function loadBenchmarks(): BenchmarkResult[] {
 
 export default function App() {
   const [showIntro, setShowIntro] = useState(true)
-  const [introKey, setIntroKey] = useState(0)
   const [online, setOnline] = useState(false)
   const [models, setModels] = useState<OllamaModel[]>([])
   const [activeModel, setActiveModel] = useState(
@@ -87,10 +85,13 @@ export default function App() {
   const [files, setFiles] = useState<ContextFile[]>([])
   const [images, setImages] = useState<ContextImage[]>([])
   const [streaming, setStreaming] = useState(false)
+  const streamingRef = useRef(false)
   const [error, setError] = useState<string | null>(null)
+  const [status, setStatus] = useState<string | null>(null)
   const [ragMode, setRagMode] = useState<'semantico' | 'lessicale' | null>(null)
   const [trimmedNotice, setTrimmedNotice] = useState(0)
   const [snapshot, setSnapshot] = useState<RequestSnapshot | null>(null)
+  const pendingQueue = useRef<string[]>([])
   const [benchmarks, setBenchmarks] = useState<BenchmarkResult[]>(() => loadBenchmarks())
   const [runningBenchmark, setRunningBenchmark] = useState<string | null>(null)
   const [progress, setProgress] = useState<(PullProgress & { model: string }) | null>(null)
@@ -201,6 +202,7 @@ export default function App() {
       images,
       summary: memorySummary,
       facts: memoryFacts,
+      tags: existing?.tags ?? [],
     }
     const updated = [next, ...current.filter((session) => session.id !== sessionId)].slice(0, 30)
     sessionsRef.current = updated
@@ -330,15 +332,27 @@ export default function App() {
     void saveSession(renamed)
   }
 
+  const updateSessionTags = (id: string, tags: string[]) => {
+    const target = sessionsRef.current.find((session) => session.id === id)
+    if (!target) return
+    const renamed = { ...target, tags, updatedAt: Date.now() }
+    const updated = sessionsRef.current.map((session) => (session.id === id ? renamed : session))
+    sessionsRef.current = updated
+    setSessions(updated)
+    void saveSession(renamed)
+  }
+
   const handleImportSession = async (file: File) => {
     try {
-      const session = await importSession(file)
-      const updated = [session, ...sessionsRef.current].slice(0, 30)
+      const imported = await importSessions(file)
+      const byId = new Map(sessionsRef.current.map((s) => [s.id, s]))
+      for (const session of imported) byId.set(session.id, session)
+      const updated = Array.from(byId.values()).sort((a, b) => b.updatedAt - a.updatedAt).slice(0, 50)
       sessionsRef.current = updated
       setSessions(updated)
-      void saveSession(session)
-      openSession(session)
-      notify('Sessione importata')
+      for (const session of imported) void saveSession(session)
+      openSession(imported[0])
+      notify(imported.length > 1 ? `${imported.length} sessioni importate` : 'Sessione importata')
     } catch (caught) {
       setError((caught as Error).message || 'Importazione non riuscita.')
     }
@@ -346,7 +360,7 @@ export default function App() {
 
   const send = useCallback(
     async (text: string, existingUser?: ChatMessage) => {
-      if (streaming || !text.trim()) return
+      if (streamingRef.current || !text.trim()) return
       const userMessage: ChatMessage =
         existingUser ??
         {
@@ -376,6 +390,8 @@ export default function App() {
 
       const controller = new AbortController()
       streamAbort.current = controller
+      streamingRef.current = true
+      setStreaming(true)
       const assistantId = uid()
       const assistant: ChatMessage = {
         id: assistantId,
@@ -386,7 +402,6 @@ export default function App() {
         sources: [],
       }
       setMessages((current) => [...current, assistant])
-      setStreaming(true)
 
       try {
         const retrieved = contextIndex ? await retrieve(contextIndex, text, 6, controller.signal) : []
@@ -409,9 +424,14 @@ export default function App() {
           .filter(Boolean)
           .join('\n\n')
 
+        const deepDirective = settings.deepReasoning
+          ? 'Modalità ragionamento profondo: ragiona passo-passo prima di rispondere, verifica i passaggi e la coerenza con il contesto, poi dai una risposta finale chiara e strutturata. Se non sei sicuro, esplicita i dubbi.'
+          : ''
+
         const reserved =
           estimateTokens(settings.systemPrompt) +
           estimateTokens(memory) +
+          estimateTokens(deepDirective) +
           estimateTokens(reference) +
           Math.min(1024, settings.numCtx / 4)
         const trimmed = trimHistory(history, settings.numCtx, reserved)
@@ -419,6 +439,7 @@ export default function App() {
 
         const system = [
           settings.systemPrompt,
+          deepDirective,
           memory,
           reference ? `Documento di riferimento (usa [pag. N] quando citi):\n${reference}` : '',
         ]
@@ -442,6 +463,7 @@ export default function App() {
           trimmed: trimmed.removed,
           estimatedTokens:
             estimateTokens(system) + outgoing.reduce((sum, message) => sum + estimateTokens(message.content), 0),
+          deepReasoning: settings.deepReasoning,
         })
 
         const started = performance.now()
@@ -449,13 +471,16 @@ export default function App() {
           model: activeModel,
           system,
           messages: outgoing,
+          think: settings.deepReasoning,
           options: {
-            temperature: settings.temperature,
+            temperature: settings.deepReasoning ? Math.min(settings.temperature, 0.4) : settings.temperature,
             num_ctx: settings.numCtx,
             keep_alive: settings.keepAlive,
           },
           signal: controller.signal,
+          onStatus: (status) => setError(status),
           onContent: (content) => {
+            setError(null)
             setMessages((current) =>
               current.map((message) => (message.id === assistantId ? { ...message, content } : message)),
             )
@@ -489,7 +514,11 @@ export default function App() {
       } finally {
         if (streamAbort.current === controller) {
           streamAbort.current = null
+          streamingRef.current = false
           setStreaming(false)
+          setStatus(null)
+          const next = pendingQueue.current.shift()
+          if (next) window.setTimeout(() => void send(next), 0)
         }
       }
     },
@@ -503,11 +532,13 @@ export default function App() {
       messages,
       settings,
       speakEnabled,
-      streaming,
     ],
   )
 
-  const stop = () => streamAbort.current?.abort()
+  const stop = () => {
+    pendingQueue.current = []
+    streamAbort.current?.abort()
+  }
 
   const editMessage = (message: ChatMessage) => {
     const index = messages.findIndex((item) => item.id === message.id)
@@ -676,7 +707,7 @@ export default function App() {
           <div className="brand-mark">L</div>
           <div>
             <strong>L.U.N.A.</strong>
-            <span>LEARNING UNIFIED NEURAL ASSISTANT</span>
+            <span>Assistente di studio locale</span>
           </div>
         </div>
 
@@ -693,14 +724,10 @@ export default function App() {
         />
 
         <div className="topbar-status">
-          <button type="button" className="icon-button" title="Sessioni" onClick={() => setSessionsOpen(true)}>
-            <History size={15} />
-          </button>
-          <button type="button" className="icon-button" title="Riproduci introduzione" onClick={() => { setIntroKey((key) => key + 1); setShowIntro(true) }}>
-            <Play size={15} />
-          </button>
-          <button type="button" className={`icon-button${speakEnabled ? ' icon-button--live' : ''}`} title="Risposte vocali" onClick={() => setSpeakEnabled((current) => !current)}>
-            {speakEnabled ? <Activity size={15} /> : <MoonStar size={15} />}
+          <button type="button" className="ghost-button" onClick={() => setSessionsOpen(true)}>Sessioni</button>
+          <button type="button" className="ghost-button" onClick={() => setShowIntro(true)}>Intro</button>
+          <button type="button" className={`ghost-button${speakEnabled ? ' ghost-button--active' : ''}`} onClick={() => setSpeakEnabled((current) => !current)}>
+            Voce: {speakEnabled ? 'on' : 'off'}
           </button>
           <span className={`status-dot ${online ? 'status-dot--live' : ''}`} />
           <span className="muted">{online ? 'ONLINE' : 'OFFLINE'}</span>
@@ -710,24 +737,13 @@ export default function App() {
 
       <main className="workspace">
         <aside className="side-rail">
-          <button type="button" className="rail-button" title="Sessioni" onClick={() => setSessionsOpen(true)}>
-            <History size={17} />
-          </button>
-          <button type="button" className="rail-button" title="Confronta modelli" onClick={() => setCompareOpen(true)}>
-            <Columns3 size={17} />
-          </button>
-          <button type="button" className="rail-button" title="Benchmark" onClick={() => setBenchmarkOpen(true)}>
-            <Activity size={17} />
-          </button>
-          <button type="button" className="rail-button" title="Gestione modelli" onClick={() => setManagerOpen(true)}>
-            <Sparkles size={17} />
-          </button>
-          <button type="button" className="rail-button" title="Impostazioni" onClick={() => setSettingsOpen(true)}>
-            <Command size={17} />
-          </button>
+          <button type="button" className="rail-button" title="Sessioni" onClick={() => setSessionsOpen(true)}>S</button>
+          <button type="button" className="rail-button" title="Confronta modelli" onClick={() => setCompareOpen(true)}>C</button>
+          <button type="button" className="rail-button" title="Benchmark" onClick={() => setBenchmarkOpen(true)}>B</button>
+          <button type="button" className="rail-button" title="Gestione modelli" onClick={() => setManagerOpen(true)}>M</button>
+          <button type="button" className="rail-button" title="Impostazioni" onClick={() => setSettingsOpen(true)}>⚙</button>
           <div className="rail-spacer" />
           <div className="rail-status">
-            <Radio size={13} />
             <span>{models.length} modelli</span>
           </div>
         </aside>
@@ -744,18 +760,28 @@ export default function App() {
           settings={settings}
           streaming={streaming}
           error={error}
+          status={status}
           ragMode={ragMode}
           trimmedNotice={trimmedNotice}
           contextUsage={contextUsage}
           speakEnabled={speakEnabled}
           online={online}
+          deepReasoning={settings.deepReasoning}
+          onToggleDeepReasoning={() => setSettings((current) => ({ ...current, deepReasoning: !current.deepReasoning }))}
           onSpeakToggle={() => {
             setSpeakEnabled((current) => {
               if (current) stopSpeaking()
               return !current
             })
           }}
-          onSend={(text) => void send(text)}
+          onSend={(text) => {
+            if (streaming) {
+              pendingQueue.current.push(text)
+              setStatus(`In coda (${pendingQueue.current.length})…`)
+              return
+            }
+            void send(text)
+          }}
           onStop={stop}
           onFile={(file) => void addFile(file)}
           onImage={addImage}
@@ -785,19 +811,14 @@ export default function App() {
         )}
       </main>
 
-      <AnimatePresence>
-        {showIntro && (
-          <Intro
-            key={introKey}
-            online={online}
-            model={activeModel}
-            onComplete={() => {
-              setShowIntro(false)
-              playSound('boot')
-            }}
-          />
-        )}
-      </AnimatePresence>
+      {showIntro && (
+        <Intro
+          onDone={() => {
+            setShowIntro(false)
+            playSound('boot')
+          }}
+        />
+      )}
 
       {settingsOpen && (
         <Settings
@@ -883,8 +904,14 @@ export default function App() {
           onNew={newSession}
           onDelete={deleteSession}
           onRename={renameSession}
-          onExport={(session) => {
-            void exportSession(session).catch((caught) =>
+          onUpdateTags={updateSessionTags}
+          onExport={(session, format) => {
+            void exportSession(session, format).catch((caught) =>
+              setError((caught as Error).message || 'Esportazione non riuscita.'),
+            )
+          }}
+          onExportAll={() => {
+            void exportSessions(sessions).catch((caught) =>
               setError((caught as Error).message || 'Esportazione non riuscita.'),
             )
           }}

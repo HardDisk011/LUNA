@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 
-import { pdfWorkerSrc } from '../lib/files'
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
+const pdfWorkerSrc = workerSrc
 
 interface PdfViewerProps {
   source: Blob

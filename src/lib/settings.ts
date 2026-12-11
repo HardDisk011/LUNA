@@ -12,6 +12,7 @@ export interface ChatSettings {
   uiScale: UiScale
   highContrast: boolean
   reduceMotion: boolean
+  deepReasoning: boolean
 }
 
 export const DEFAULT_SETTINGS: ChatSettings = {
@@ -23,6 +24,7 @@ export const DEFAULT_SETTINGS: ChatSettings = {
   uiScale: '1',
   highContrast: false,
   reduceMotion: false,
+  deepReasoning: false,
 }
 
 const KEY = 'luna-settings'
@@ -52,6 +54,7 @@ export function loadSettings(): ChatSettings {
         : DEFAULT_SETTINGS.uiScale,
       highContrast: typeof parsed.highContrast === 'boolean' ? parsed.highContrast : false,
       reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : false,
+      deepReasoning: typeof parsed.deepReasoning === 'boolean' ? parsed.deepReasoning : false,
     }
   } catch {
     return DEFAULT_SETTINGS

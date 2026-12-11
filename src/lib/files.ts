@@ -1,6 +1,3 @@
-import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-
-export const pdfWorkerSrc = workerSrc
 export const MAX_CHARS = 120000
 
 export const isImageFile = (file: File) => file.type.startsWith('image/')
@@ -27,10 +24,22 @@ export async function extractImage(file: File): Promise<{ name: string; base64: 
   }
 }
 
+async function ocrCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
+  try {
+    const name = 'tesseract.js'
+    const mod = (await import(/* @vite-ignore */ name)) as any
+    const result = await mod.recognize(canvas, 'ita+eng', { logger: () => undefined })
+    return result?.data?.text?.trim() || null
+  } catch {
+    return null
+  }
+}
+
 export async function extractFile(file: File): Promise<{ name: string; text: string; source?: Blob }> {
   if (file.name.toLowerCase().endsWith('.pdf') || file.type === 'application/pdf') {
     const pdfjs = await import('pdfjs-dist')
-    pdfjs.GlobalWorkerOptions.workerSrc = workerSrc
+    const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url')
+    pdfjs.GlobalWorkerOptions.workerSrc = worker.default
     const data = await file.arrayBuffer()
     const document = await pdfjs.getDocument({ data }).promise
     const pages: string[] = []
@@ -38,11 +47,30 @@ export async function extractFile(file: File): Promise<{ name: string; text: str
       for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
         const page = await document.getPage(pageNumber)
         const content = await page.getTextContent()
-        const text = content.items
+        let text = content.items
           .map((item) => ('str' in item ? String(item.str) : ''))
           .join(' ')
           .replace(/[ \t]+/g, ' ')
           .trim()
+
+        if (text.length < 30) {
+          try {
+            const viewport = page.getViewport({ scale: 1.6 })
+            const canvas = (globalThis.document as Document).createElement('canvas')
+            canvas.width = Math.ceil(viewport.width)
+            canvas.height = Math.ceil(viewport.height)
+            const ctx = canvas.getContext('2d')
+            if (ctx) {
+              await page.render({ canvas, canvasContext: ctx, viewport } as any).promise
+              const ocr = await ocrCanvas(canvas)
+              if (ocr) text = ocr
+            }
+          } catch {
+            /* keep extracted text */
+          }
+        }
+
+        if (!text) text = '[nessun testo estraibile]'
         pages.push(`[pag. ${pageNumber}] ${text}`)
       }
     } finally {
