@@ -1,0 +1,78 @@
+# L.U.N.A.
+
+Assistente di studio locale con frontend React/Vite e backend Python (FastAPI) che fa da proxy verso [Ollama](https://ollama.com).
+
+## Requisiti
+
+- Python 3.9+
+- Node.js 20+
+- Ollama installato e disponibile nel `PATH`
+
+## Avvio rapido
+
+```bash
+./run.sh
+```
+
+`run.sh`:
+- avvia Ollama se non è già attivo;
+- scarica il modello predefinito (`qwen3.5:9b`) se manca;
+- crea `.venv` e installa le dipendenze backend;
+- installa le dipendenze frontend se serve;
+- compila il frontend e avvia il server su `http://localhost:8000`.
+
+Variabili utili:
+
+- `LUNA_MODEL` (default `qwen3.5:9b`)
+- `LUNA_PORT` (default `8000`)
+- `OLLAMA_HOST` (default `http://127.0.0.1:11434`)
+
+## Sviluppo
+
+Backend (proxy + static serving):
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -r backend/requirements.txt
+npm run backend
+```
+
+Frontend (Vite dev server, proxy `/api` verso `:8000`):
+
+```bash
+npm install
+npm run dev
+```
+
+Build frontend:
+
+```bash
+npm run build
+```
+
+## Test e quality check
+
+```bash
+npm run lint        # typecheck
+npm run test        # test frontend (vitest)
+npm run test:backend
+```
+
+## Struttura
+
+- `backend/` — API FastAPI che inoltra le richieste a Ollama e serve `dist/`.
+- `src/` — app React (chat, RAG locale, studio/quiz, benchmark).
+- `public/` — manifest PWA, service worker e icone.
+- `run.sh` — avvio locale end-to-end.
+
+## Troubleshooting
+
+- **"Ollama non raggiungibile"**: avvia `ollama serve` oppure esegui `./run.sh`.
+- **Modello mancante**: `ollama pull qwen3.5:9b` (o il modello scelto in UI).
+- **Frontend non compilato**: esegui `npm run build` (o usa `./run.sh`).
+- **Porta occupata**: avvia con `LUNA_PORT=8001 ./run.sh`.
+
+## Licenza
+
+MIT. Vedi [LICENSE](LICENSE).
