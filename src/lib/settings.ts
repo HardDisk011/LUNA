@@ -1,4 +1,5 @@
 import { SYSTEM_PROMPT } from './persona'
+import type { Lang } from './i18n'
 
 export type Accent = 'cyan' | 'gold' | 'violet' | 'green'
 export type UiScale = '0.9' | '1' | '1.15'
@@ -13,6 +14,9 @@ export interface ChatSettings {
   highContrast: boolean
   reduceMotion: boolean
   deepReasoning: boolean
+  language: Lang
+  ocrImages: boolean
+  toolsEnabled: boolean
 }
 
 export const DEFAULT_SETTINGS: ChatSettings = {
@@ -25,6 +29,9 @@ export const DEFAULT_SETTINGS: ChatSettings = {
   highContrast: false,
   reduceMotion: false,
   deepReasoning: false,
+  language: 'it',
+  ocrImages: false,
+  toolsEnabled: true,
 }
 
 const KEY = 'luna-settings'
@@ -55,6 +62,9 @@ export function loadSettings(): ChatSettings {
       highContrast: typeof parsed.highContrast === 'boolean' ? parsed.highContrast : false,
       reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : false,
       deepReasoning: typeof parsed.deepReasoning === 'boolean' ? parsed.deepReasoning : false,
+      language: parsed.language === 'en' ? 'en' : 'it',
+      ocrImages: typeof parsed.ocrImages === 'boolean' ? parsed.ocrImages : false,
+      toolsEnabled: typeof parsed.toolsEnabled === 'boolean' ? parsed.toolsEnabled : true,
     }
   } catch {
     return DEFAULT_SETTINGS

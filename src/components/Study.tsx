@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 
 import { completeOnce } from '../lib/ollama'
 import { parseFlashcards } from '../lib/markdown'
@@ -12,6 +12,7 @@ interface StudyProps {
   files: ContextFile[]
   model: string
   settings: ChatSettings
+  onAddToReview: (cards: { domanda: string; risposta: string }[]) => void
   onClose: () => void
 }
 
@@ -20,13 +21,14 @@ interface Card {
   risposta: string
 }
 
-export function Study({ files, model, settings, onClose }: StudyProps) {
+export function Study({ files, model, settings, onAddToReview, onClose }: StudyProps) {
   const [cards, setCards] = useState<Card[]>([])
   const [count, setCount] = useState(6)
   const [index, setIndex] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [added, setAdded] = useState(false)
   const abortRef = useRef<AbortController | null>(null)
   const generateRef = useRef<() => Promise<void>>(async () => {})
 
@@ -39,6 +41,7 @@ export function Study({ files, model, settings, onClose }: StudyProps) {
     setCards([])
     setIndex(0)
     setFlipped(false)
+    setAdded(false)
 
     const source = files
       .map((file) => `--- ${file.name} ---\n${file.text}`)
@@ -108,6 +111,17 @@ export function Study({ files, model, settings, onClose }: StudyProps) {
         </label>
         <button type="button" className="ghost-button" disabled={loading} onClick={() => void generate()}>
           <RotateCcw size={14} /> Rigenera
+        </button>
+        <button
+          type="button"
+          className="ghost-button"
+          disabled={!cards.length || added}
+          onClick={() => {
+            onAddToReview(cards)
+            setAdded(true)
+          }}
+        >
+          <BookOpen size={14} /> {added ? 'Aggiunte al ripasso' : 'Aggiungi al ripasso'}
         </button>
       </div>
 

@@ -99,3 +99,35 @@ def test_chat_returns_502_on_connect_error():
     res = client.post("/api/chat", json={"model": "m", "messages": [], "stream": False})
     assert res.status_code == 502
     assert "Ollama" in res.json()["error"]
+
+
+def test_clean_html_strips_markup_and_scripts():
+    markup = "<html><head><title>Ciao &amp; mondo</title><style>x{}</style></head><body><p>Testo <b>forte</b></p><script>bad()</script></body></html>"
+    assert main._extract_title(markup) == "Ciao & mondo"
+    text = main._clean_html(markup)
+    assert "Testo forte" in text
+    assert "bad()" not in text
+
+
+def test_parse_ddg_html_extracts_results():
+    markup = (
+        '<a class="result__a" href="https://example.com/a">Primo</a>'
+        '<a class="result__snippet">Dettaglio uno</a>'
+        '<a class="result__a" href="//example.com/b">Secondo</a>'
+    )
+    results = main._parse_ddg_html(markup)
+    assert results[0] == {"title": "Primo", "url": "https://example.com/a", "snippet": "Dettaglio uno"}
+    assert results[1]["url"] == "https://example.com/b"
+
+
+def test_tools_fetch_rejects_bad_scheme():
+    client = make_client(FakeClient())
+    res = client.post("/api/tools/fetch", json={"url": "file:///etc/passwd"})
+    assert res.status_code == 400
+
+
+def test_tools_search_empty_query():
+    client = make_client(FakeClient())
+    res = client.get("/api/tools/search", params={"q": ""})
+    assert res.status_code == 200
+    assert res.json()["results"] == []

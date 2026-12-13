@@ -1,5 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Highlighter, Trash2, X } from 'lucide-react'
+
+import {
+  annotationsFor,
+  createAnnotation,
+  loadAnnotations,
+  saveAnnotations,
+  type Annotation,
+  type AnnotationColor,
+  type AnnotationRect,
+} from '../lib/annotations'
 
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 const pdfWorkerSrc = workerSrc
@@ -8,18 +18,46 @@ interface PdfViewerProps {
   source: Blob
   page: number
   query: string
+  file?: string
 }
 
-export function PdfViewer({ source, page, query }: PdfViewerProps) {
+const COLORS: AnnotationColor[] = ['yellow', 'green', 'pink', 'blue']
+
+interface PendingSelection {
+  quote: string
+  rects: AnnotationRect[]
+}
+
+export function PdfViewer({ source, page, query, file }: PdfViewerProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
   const [current, setCurrent] = useState(page)
   const [pages, setPages] = useState(0)
   const [error, setError] = useState<string | null>(null)
+  const [annotations, setAnnotations] = useState<Annotation[]>(() => loadAnnotations())
+  const [pending, setPending] = useState<PendingSelection | null>(null)
+  const [color, setColor] = useState<AnnotationColor>('yellow')
+  const [noteDraft, setNoteDraft] = useState('')
+  const [panelOpen, setPanelOpen] = useState(false)
 
   useEffect(() => {
     setCurrent(page)
+    setPending(null)
   }, [page, source])
+
+  useEffect(() => {
+    setCurrent((value) => Math.min(value, pages || value))
+  }, [pages])
+
+  const fileAnnotations = useMemo(
+    () => (file ? annotationsFor(annotations, file) : []),
+    [annotations, file],
+  )
+  const pageAnnotations = useMemo(
+    () => fileAnnotations.filter((annotation) => annotation.page === current),
+    [fileAnnotations, current],
+  )
 
   useEffect(() => {
     let alive = true
@@ -98,6 +136,65 @@ export function PdfViewer({ source, page, query }: PdfViewerProps) {
     }
   }, [source, current, query])
 
+  const captureSelection = () => {
+    const selection = window.getSelection()
+    const page = pageRef.current
+    if (!selection || selection.isCollapsed || !page || !selection.rangeCount) {
+      setPending(null)
+      return
+    }
+    const quote = selection.toString().replace(/\s+/g, ' ').trim()
+    if (quote.length < 2) {
+      setPending(null)
+      return
+    }
+    const pageRect = page.getBoundingClientRect()
+    const rects: AnnotationRect[] = []
+    for (let index = 0; index < selection.rangeCount; index += 1) {
+      const range = selection.getRangeAt(index)
+      for (const rect of Array.from(range.getClientRects())) {
+        if (rect.width < 2 || rect.height < 2) continue
+        rects.push({
+          x: (rect.left - pageRect.left) / pageRect.width,
+          y: (rect.top - pageRect.top) / pageRect.height,
+          w: rect.width / pageRect.width,
+          h: rect.height / pageRect.height,
+        })
+      }
+    }
+    if (!rects.length) {
+      setPending(null)
+      return
+    }
+    setPending({ quote: quote.slice(0, 400), rects })
+    setNoteDraft('')
+  }
+
+  const persist = (next: Annotation[]) => {
+    setAnnotations(next)
+    saveAnnotations(next)
+  }
+
+  const savePending = () => {
+    if (!file || !pending) return
+    const annotation = createAnnotation({
+      file,
+      page: current,
+      quote: pending.quote,
+      note: noteDraft.trim() || undefined,
+      color,
+      rects: pending.rects,
+    })
+    persist([...annotations, annotation])
+    setPending(null)
+    setNoteDraft('')
+    window.getSelection()?.removeAllRanges()
+  }
+
+  const remove = (id: string) => {
+    persist(annotations.filter((annotation) => annotation.id !== id))
+  }
+
   if (error) return <pre className="artifact-error">{error}</pre>
 
   return (
@@ -113,13 +210,104 @@ export function PdfViewer({ source, page, query }: PdfViewerProps) {
         <button type="button" className="icon-button" disabled={pages ? current >= pages : false} onClick={() => setCurrent((v) => v + 1)}>
           <ChevronRight size={14} />
         </button>
+        {file && (
+          <button
+            type="button"
+            className={`ghost-button${panelOpen ? ' ghost-button--active' : ''}`}
+            onClick={() => setPanelOpen((value) => !value)}
+            title="Evidenziazioni e note"
+          >
+            <Highlighter size={14} /> {fileAnnotations.length}
+          </button>
+        )}
       </div>
+
+      {panelOpen && file && (
+        <div className="annotation-panel">
+          <div className="annotation-panel-head">
+            <strong>Evidenziazioni</strong>
+            <button type="button" className="icon-button" onClick={() => setPanelOpen(false)} aria-label="Chiudi">
+              <X size={13} />
+            </button>
+          </div>
+          {fileAnnotations.length === 0 ? (
+            <p className="settings-hint">Seleziona del testo nel PDF per evidenziarlo.</p>
+          ) : (
+            <div className="annotation-list">
+              {fileAnnotations.map((annotation) => (
+                <div key={annotation.id} className={`annotation-item annotation-item--${annotation.color}`}>
+                  <button type="button" className="annotation-jump" onClick={() => setCurrent(annotation.page)}>
+                    <span>pag. {annotation.page}</span>
+                    <p>{annotation.quote}</p>
+                    {annotation.note && <small>{annotation.note}</small>}
+                  </button>
+                  <button type="button" className="icon-button" onClick={() => remove(annotation.id)} aria-label="Elimina">
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="pdf-stage">
-        <div className="pdf-page">
+        <div className="pdf-page" ref={pageRef}>
           <canvas ref={canvasRef} />
-          <div ref={textRef} className="pdf-text-layer" />
+          <div ref={textRef} className="pdf-text-layer" onMouseUp={captureSelection} />
+          <div className="pdf-annotations">
+            {pageAnnotations.map((annotation) =>
+              annotation.rects.map((rect, index) => (
+                <span
+                  key={`${annotation.id}-${index}`}
+                  className={`pdf-annotation pdf-annotation--${annotation.color}`}
+                  style={{
+                    left: `${rect.x * 100}%`,
+                    top: `${rect.y * 100}%`,
+                    width: `${rect.w * 100}%`,
+                    height: `${rect.h * 100}%`,
+                  }}
+                  title={annotation.note ?? annotation.quote}
+                />
+              )),
+            )}
+          </div>
         </div>
       </div>
+
+      {pending && (
+        <div className="annotation-editor">
+          <p className="annotation-quote">“{pending.quote.slice(0, 140)}”</p>
+          <div className="annotation-editor-row">
+            <div className="annotation-colors">
+              {COLORS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`annotation-color annotation-color--${value}${color === value ? ' annotation-color--active' : ''}`}
+                  onClick={() => setColor(value)}
+                  aria-label={`Colore ${value}`}
+                />
+              ))}
+            </div>
+            <input
+              value={noteDraft}
+              onChange={(event) => setNoteDraft(event.target.value)}
+              placeholder="Nota (opzionale)"
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') savePending()
+                if (event.key === 'Escape') setPending(null)
+              }}
+            />
+            <button type="button" className="primary-button" onClick={savePending}>
+              Evidenzia
+            </button>
+            <button type="button" className="ghost-button" onClick={() => setPending(null)}>
+              Annulla
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

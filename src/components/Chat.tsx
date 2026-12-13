@@ -13,6 +13,8 @@ import {
   RefreshCw,
   RotateCcw,
   Settings2,
+  ShieldAlert,
+  ShieldCheck,
   Sparkles,
   Square,
   Volume2,
@@ -26,6 +28,7 @@ import type { ChatSettings } from '../lib/settings'
 import { dictationSupported, startDictation } from '../lib/speech'
 import type { Artifact, ChatMessage, ContextFile, ContextImage, SourceRef } from '../lib/types'
 import { Markdown } from './Markdown'
+import { ToolCard } from './ToolCard'
 
 interface ChatProps {
   commands: SlashCommand[]
@@ -35,6 +38,7 @@ interface ChatProps {
   onDraft: (value: string) => void
   files: ContextFile[]
   images: ContextImage[]
+  models: string[]
   model: string
   settings: ChatSettings
   streaming: boolean
@@ -56,6 +60,8 @@ interface ChatProps {
   onRemoveImage: (name: string) => void
   onEdit: (message: ChatMessage) => void
   onRegenerate: () => void
+  onRegenerateWith: (model: string) => void
+  onVerify: (message: ChatMessage) => void
   onArtifact: (artifact: Artifact, index: number) => void
   onSource: (source: SourceRef) => void
   onStudy: () => void
@@ -82,6 +88,7 @@ export function Chat({
   onDraft,
   files,
   images,
+  models,
   model,
   settings,
   streaming,
@@ -103,6 +110,8 @@ export function Chat({
   onRemoveImage,
   onEdit,
   onRegenerate,
+  onRegenerateWith,
+  onVerify,
   onArtifact,
   onSource,
   onStudy,
@@ -121,6 +130,7 @@ export function Chat({
   const [listening, setListening] = useState(false)
   const [dragging, setDragging] = useState(false)
   const [copiedId, setCopiedId] = useState<string | null>(null)
+  const [regenFor, setRegenFor] = useState<string | null>(null)
 
   useEffect(() => {
     const element = scrollRef.current
@@ -378,6 +388,26 @@ export function Chat({
                 </div>
               )}
 
+              {message.toolRuns && message.toolRuns.length > 0 && (
+                <div className="tool-runs">
+                  {message.toolRuns.map((run) => (
+                    <ToolCard key={run.id} run={run} />
+                  ))}
+                </div>
+              )}
+
+              {message.role === 'assistant' && message.citationCheck && message.citationCheck.total > 0 && (
+                <button
+                  type="button"
+                  className={`citation-badge${message.citationCheck.missing.length ? ' citation-badge--warn' : ' citation-badge--ok'}`}
+                  onClick={() => onVerify(message)}
+                  title={message.citationCheck.note}
+                >
+                  {message.citationCheck.missing.length ? <ShieldAlert size={13} /> : <ShieldCheck size={13} />}
+                  {message.citationCheck.valid}/{message.citationCheck.total} citazioni
+                </button>
+              )}
+
               {message.stats && (
                 <div className="message-stats">
                   {message.stats.promptTokens} · {message.stats.generatedTokens} ·{' '}
@@ -405,8 +435,44 @@ export function Chat({
                   </button>
                 )}
                 {message.role === 'assistant' && messages[messages.length - 1]?.id === message.id && (
-                  <button type="button" onClick={onRegenerate} title="Rigenera">
-                    <RotateCcw size={13} />
+                  <>
+                    <button type="button" onClick={onRegenerate} title="Rigenera">
+                      <RotateCcw size={13} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRegenFor(regenFor === message.id ? null : message.id)}
+                      title="Rigenera con un altro modello"
+                      aria-expanded={regenFor === message.id}
+                    >
+                      <RefreshCw size={13} />
+                    </button>
+                    {regenFor === message.id && (
+                      <div className="regen-menu">
+                        {models.length === 0 ? (
+                          <span className="muted">Nessun modello</span>
+                        ) : (
+                          models.map((name) => (
+                            <button
+                              key={name}
+                              type="button"
+                              className={name === model ? 'regen-menu-item regen-menu-item--active' : 'regen-menu-item'}
+                              onClick={() => {
+                                setRegenFor(null)
+                                onRegenerateWith(name)
+                              }}
+                            >
+                              {name}
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </>
+                )}
+                {message.role === 'assistant' && message.content && (
+                  <button type="button" onClick={() => onVerify(message)} title="Verifica citazioni e coerenza">
+                    <ShieldCheck size={13} />
                   </button>
                 )}
               </div>

@@ -20,7 +20,6 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
   const [error, setError] = useState<string | null>(null)
   const artifact = artifacts[index]
   const pdfSource = artifact?.kind === 'pdf' ? files.find((file) => file.name === artifact.file)?.source : undefined
-
   if (!artifact) return null
 
   const copy = async () => {
@@ -64,7 +63,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
         {artifact.kind === 'source' && <pre>{artifact.content}</pre>}
         {artifact.kind === 'pdf' && (
           pdfSource ? (
-            <PdfViewer source={pdfSource} page={artifact.page ?? 1} query={artifact.content} />
+            <PdfViewer source={pdfSource} page={artifact.page ?? 1} query={artifact.content} file={artifact.file} />
           ) : (
             <div className="pdf-missing">
               <p>Il PDF originale non è più disponibile.</p>

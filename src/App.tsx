@@ -3,23 +3,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Artifacts } from './components/Artifacts'
 import { Benchmark } from './components/Benchmark'
 import { Chat } from './components/Chat'
+import { CommandPalette, type PaletteAction } from './components/CommandPalette'
 import { Compare } from './components/Compare'
+import { GlobalSearch } from './components/GlobalSearch'
 import { Inspector } from './components/Inspector'
 import { Intro } from './components/Intro'
 import { Memory } from './components/Memory'
 import { ModelManager } from './components/ModelManager'
 import { ModelPicker } from './components/ModelPicker'
+import { Notes } from './components/Notes'
 import { OpenQuestions } from './components/OpenQuestions'
 import { Quiz } from './components/Quiz'
+import { Review } from './components/Review'
 import { Sessions } from './components/Sessions'
 import { Settings } from './components/Settings'
 import { Study } from './components/Study'
+import { Verify } from './components/Verify'
 import { runBenchmark } from './lib/benchmark'
 import { SLASH_COMMANDS } from './lib/commands'
 import { trimHistory, estimateTokens } from './lib/context'
-import { extractFile } from './lib/files'
+import { extractFile, ocrDataUrl } from './lib/files'
 import { detectMachine, recommendedFromBenchmark, recommendedModel } from './lib/hardware'
+import { I18nContext, makeI18n } from './lib/i18n'
 import { downloadMetrics } from './lib/metrics'
+import { loadNotes, saveNotes, type Note } from './lib/notes'
 import { parseArtifacts } from './lib/markdown'
 import {
   DEFAULT_MODEL,
@@ -49,6 +56,9 @@ import {
 import { loadPresets, presetCommands, savePresets, type PromptPreset } from './lib/presets'
 import { playSound } from './lib/sound'
 import { speak, stopSpeaking } from './lib/speech'
+import { addCards, dueCards, loadCards, saveCards, type SRSCard } from './lib/srs'
+import { buildToolContext, collectToolRuns, type ToolRun } from './lib/tools'
+import { verifyCitations } from './lib/verify'
 import type {
   Artifact,
   BenchmarkResult,
@@ -103,6 +113,9 @@ export default function App() {
   const [presets, setPresets] = useState<PromptPreset[]>(() => loadPresets())
   const [memorySummary, setMemorySummary] = useState('')
   const [memoryFacts, setMemoryFacts] = useState<string[]>([])
+  const [notes, setNotes] = useState<Note[]>(() => loadNotes())
+  const [cards, setCards] = useState<SRSCard[]>(() => loadCards())
+  const [verifyMessage, setVerifyMessage] = useState<ChatMessage | null>(null)
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [sessionsOpen, setSessionsOpen] = useState(false)
@@ -114,6 +127,10 @@ export default function App() {
   const [inspectorOpen, setInspectorOpen] = useState(false)
   const [benchmarkOpen, setBenchmarkOpen] = useState(false)
   const [managerOpen, setManagerOpen] = useState(false)
+  const [reviewOpen, setReviewOpen] = useState(false)
+  const [notesOpen, setNotesOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [paletteOpen, setPaletteOpen] = useState(false)
   const [artifacts, setArtifacts] = useState<{ items: Artifact[]; index: number } | null>(null)
 
   const streamAbort = useRef<AbortController | null>(null)
@@ -153,6 +170,8 @@ export default function App() {
   useEffect(() => localStorage.setItem('luna-speak', speakEnabled ? 'on' : 'off'), [speakEnabled])
   useEffect(() => localStorage.setItem(BENCH_KEY, JSON.stringify(benchmarks)), [benchmarks])
   useEffect(() => savePresets(presets), [presets])
+  useEffect(() => saveNotes(notes), [notes])
+  useEffect(() => saveCards(cards), [cards])
 
   useEffect(() => {
     let alive = true
@@ -247,7 +266,11 @@ export default function App() {
     const onKey = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault()
-        document.getElementById('message-input')?.focus()
+        setPaletteOpen((current) => !current)
+      }
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'f') {
+        event.preventDefault()
+        setSearchOpen(true)
       }
       if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === 'm') {
         event.preventDefault()
@@ -359,8 +382,9 @@ export default function App() {
   }
 
   const send = useCallback(
-    async (text: string, existingUser?: ChatMessage) => {
+    async (text: string, existingUser?: ChatMessage, modelOverride?: string) => {
       if (streamingRef.current || !text.trim()) return
+      const model = modelOverride ?? activeModel
       const userMessage: ChatMessage =
         existingUser ??
         {
@@ -398,7 +422,7 @@ export default function App() {
         role: 'assistant',
         content: '',
         time: timestamp(),
-        model: activeModel,
+        model,
         sources: [],
       }
       setMessages((current) => [...current, assistant])
@@ -424,6 +448,11 @@ export default function App() {
           .filter(Boolean)
           .join('\n\n')
 
+        const ocrText = images
+          .map((image) => image.text)
+          .filter((text): text is string => Boolean(text))
+          .join('\n\n')
+
         const deepDirective = settings.deepReasoning
           ? 'Modalità ragionamento profondo: ragiona passo-passo prima di rispondere, verifica i passaggi e la coerenza con il contesto, poi dai una risposta finale chiara e strutturata. Se non sei sicuro, esplicita i dubbi.'
           : ''
@@ -441,6 +470,7 @@ export default function App() {
           settings.systemPrompt,
           deepDirective,
           memory,
+          ocrText ? `Testo estratto dalle immagini allegate:\n${ocrText}` : '',
           reference ? `Documento di riferimento (usa [pag. N] quando citi):\n${reference}` : '',
         ]
           .filter(Boolean)
@@ -452,8 +482,31 @@ export default function App() {
           images: message.imageData ?? [],
         }))
 
+        let toolRuns: ToolRun[] = []
+        if (settings.toolsEnabled) {
+          try {
+            toolRuns = await collectToolRuns(text, {
+              model,
+              system,
+              history: outgoing,
+              settings,
+              signal: controller.signal,
+              onStatus: (message) => setStatus(message),
+            })
+          } catch {
+            toolRuns = []
+          }
+          if (toolRuns.length) {
+            setMessages((current) =>
+              current.map((message) => (message.id === assistantId ? { ...message, toolRuns } : message)),
+            )
+            setStatus(null)
+          }
+        }
+        const fullSystem = [system, buildToolContext(toolRuns)].filter(Boolean).join('\n\n')
+
         setSnapshot({
-          system,
+          system: fullSystem,
           reference,
           messages: outgoing.map((message) => ({
             role: message.role,
@@ -462,14 +515,14 @@ export default function App() {
           })),
           trimmed: trimmed.removed,
           estimatedTokens:
-            estimateTokens(system) + outgoing.reduce((sum, message) => sum + estimateTokens(message.content), 0),
+            estimateTokens(fullSystem) + outgoing.reduce((sum, message) => sum + estimateTokens(message.content), 0),
           deepReasoning: settings.deepReasoning,
         })
 
         const started = performance.now()
         const result = await streamChat({
-          model: activeModel,
-          system,
+          model,
+          system: fullSystem,
           messages: outgoing,
           think: settings.deepReasoning,
           options: {
@@ -487,6 +540,7 @@ export default function App() {
           },
         })
 
+        const citationCheck = verifyCitations(result.content, sources)
         setMessages((current) =>
           current.map((message) =>
             message.id === assistantId
@@ -495,6 +549,8 @@ export default function App() {
                   content: result.content,
                   stats: result.stats ?? undefined,
                   sources,
+                  toolRuns: toolRuns.length ? toolRuns : message.toolRuns,
+                  citationCheck,
                   latencyMs: Math.round(performance.now() - started),
                 }
               : message,
@@ -555,6 +611,30 @@ export default function App() {
     void send(lastUser.content, lastUser)
   }
 
+  const regenerateWith = (model: string) => {
+    const lastUser = [...messages].reverse().find((message) => message.role === 'user')
+    if (!lastUser || streaming) return
+    void send(lastUser.content, lastUser, model)
+  }
+
+  const addToReview = (items: { domanda: string; risposta: string }[]) => {
+    const deck = sessionsRef.current.find((session) => session.id === sessionId)?.title ?? 'Studio'
+    const result = addCards(
+      cards,
+      items.map((item) => ({ front: item.domanda, back: item.risposta })),
+      deck,
+      sessionId,
+    )
+    setCards(result.cards)
+    notify(`${result.added} carte aggiunte al ripasso`)
+  }
+
+  const openSessionById = (id: string) => {
+    const target = sessionsRef.current.find((session) => session.id === id)
+    setSearchOpen(false)
+    if (target) openSession(target)
+  }
+
   const addFile = async (file: File) => {
     try {
       const extracted = await extractFile(file)
@@ -568,9 +648,15 @@ export default function App() {
     }
   }
 
-  const addImage = (image: ContextImage) => {
-    setImages((current) => [...current.filter((item) => item.name !== image.name), image])
-    notify(`Immagine ${image.name} allegata`)
+  const addImage = async (image: ContextImage) => {
+    let next = image
+    if (settings.ocrImages) {
+      notify(`OCR di ${image.name}…`)
+      const text = await ocrDataUrl(`data:image/jpeg;base64,${image.base64}`)
+      if (text) next = { ...image, text: text.slice(0, 6000) }
+    }
+    setImages((current) => [...current.filter((item) => item.name !== image.name), next])
+    notify(next.text ? `Immagine ${image.name} allegata (testo estratto)` : `Immagine ${image.name} allegata`)
   }
 
   const selectModel = async (name: string): Promise<boolean> => {
@@ -690,6 +776,43 @@ export default function App() {
 
   const profile = useMemo(() => detectMachine(), [])
   const commands = useMemo(() => [...presetCommands(presets), ...SLASH_COMMANDS], [presets])
+  const i18n = useMemo(() => makeI18n(settings.language), [settings.language])
+  const dueCount = useMemo(() => dueCards(cards).length, [cards])
+  const paletteActions: PaletteAction[] = [
+    {
+      id: 'focus',
+      label: i18n.t('palette.focusInput'),
+      keywords: 'messaggio input focus',
+      run: () => document.getElementById('message-input')?.focus(),
+    },
+    { id: 'new', label: i18n.t('palette.newSession'), keywords: 'nuova sessione', run: newSession },
+    { id: 'sessions', label: i18n.t('palette.openSessions'), run: () => setSessionsOpen(true) },
+    { id: 'settings', label: i18n.t('palette.openSettings'), run: () => setSettingsOpen(true) },
+    { id: 'review', label: i18n.t('palette.openReview'), hint: `${dueCount}`, run: () => setReviewOpen(true) },
+    { id: 'notes', label: i18n.t('palette.openNotes'), run: () => setNotesOpen(true) },
+    { id: 'search', label: i18n.t('palette.openSearch'), run: () => setSearchOpen(true) },
+    { id: 'compare', label: i18n.t('palette.openCompare'), run: () => setCompareOpen(true) },
+    ...(files.length
+      ? [
+          { id: 'study', label: i18n.t('palette.openStudy'), run: () => setStudyOpen(true) },
+          { id: 'quiz', label: i18n.t('palette.openQuiz'), run: () => setQuizOpen(true) },
+        ]
+      : []),
+    {
+      id: 'voice',
+      label: i18n.t('palette.toggleVoice'),
+      run: () =>
+        setSpeakEnabled((current) => {
+          if (current) stopSpeaking()
+          return !current
+        }),
+    },
+    {
+      id: 'deep',
+      label: i18n.t('palette.toggleDeep'),
+      run: () => setSettings((current) => ({ ...current, deepReasoning: !current.deepReasoning })),
+    },
+  ]
   const activeTitle = sessions.find((session) => session.id === sessionId)?.title ?? 'Nuova chat'
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models])
   const recommendation = useMemo(() => recommendedModel(profile), [profile])
@@ -701,7 +824,8 @@ export default function App() {
   const contextUsage = settings.numCtx ? (contextTokens / settings.numCtx) * 100 : 0
 
   return (
-    <div className="app-shell">
+    <I18nContext.Provider value={i18n}>
+      <div className="app-shell">
       <header className="topbar">
         <div className="brand">
           <div className="brand-mark">L</div>
@@ -737,14 +861,20 @@ export default function App() {
 
       <main className="workspace">
         <aside className="side-rail">
-          <button type="button" className="rail-button" title="Sessioni" onClick={() => setSessionsOpen(true)}>S</button>
-          <button type="button" className="rail-button" title="Confronta modelli" onClick={() => setCompareOpen(true)}>C</button>
-          <button type="button" className="rail-button" title="Benchmark" onClick={() => setBenchmarkOpen(true)}>B</button>
-          <button type="button" className="rail-button" title="Gestione modelli" onClick={() => setManagerOpen(true)}>M</button>
-          <button type="button" className="rail-button" title="Impostazioni" onClick={() => setSettingsOpen(true)}>⚙</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.sessions')} onClick={() => setSessionsOpen(true)}>S</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.compare')} onClick={() => setCompareOpen(true)}>C</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.benchmark')} onClick={() => setBenchmarkOpen(true)}>B</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.models')} onClick={() => setManagerOpen(true)}>M</button>
+          <button type="button" className="rail-button rail-button--review" title={i18n.t('rail.review')} onClick={() => setReviewOpen(true)}>
+            R
+            {dueCount > 0 && <span className="rail-badge">{dueCount > 99 ? '99+' : dueCount}</span>}
+          </button>
+          <button type="button" className="rail-button" title={i18n.t('rail.notes')} onClick={() => setNotesOpen(true)}>N</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.search')} onClick={() => setSearchOpen(true)}>⌕</button>
+          <button type="button" className="rail-button" title={i18n.t('rail.settings')} onClick={() => setSettingsOpen(true)}>⚙</button>
           <div className="rail-spacer" />
           <div className="rail-status">
-            <span>{models.length} modelli</span>
+            <span>{models.length} {i18n.t('app.models')}</span>
           </div>
         </aside>
 
@@ -756,6 +886,7 @@ export default function App() {
           onDraft={setDraft}
           files={files}
           images={images}
+          models={models.map((item) => item.name)}
           model={activeModel}
           settings={settings}
           streaming={streaming}
@@ -784,11 +915,13 @@ export default function App() {
           }}
           onStop={stop}
           onFile={(file) => void addFile(file)}
-          onImage={addImage}
+          onImage={(image) => void addImage(image)}
           onRemoveFile={(name) => setFiles((current) => current.filter((file) => file.name !== name))}
           onRemoveImage={(name) => setImages((current) => current.filter((image) => image.name !== name))}
           onEdit={editMessage}
           onRegenerate={regenerate}
+          onRegenerateWith={regenerateWith}
+          onVerify={(message) => setVerifyMessage(message)}
           onArtifact={handleArtifact}
           onSource={handleSource}
           onStudy={() => setStudyOpen(true)}
@@ -845,7 +978,13 @@ export default function App() {
         />
       )}
       {studyOpen && files.length > 0 && (
-        <Study files={files} model={activeModel} settings={settings} onClose={() => setStudyOpen(false)} />
+        <Study
+          files={files}
+          model={activeModel}
+          settings={settings}
+          onAddToReview={addToReview}
+          onClose={() => setStudyOpen(false)}
+        />
       )}
       {quizOpen && files.length > 0 && (
         <Quiz files={files} model={activeModel} settings={settings} onClose={() => setQuizOpen(false)} />
@@ -920,7 +1059,40 @@ export default function App() {
         />
       )}
 
+      {reviewOpen && <Review cards={cards} onChange={setCards} onClose={() => setReviewOpen(false)} />}
+      {notesOpen && (
+        <Notes
+          notes={notes}
+          onChange={setNotes}
+          sessionId={sessionId}
+          onClose={() => setNotesOpen(false)}
+        />
+      )}
+      {searchOpen && (
+        <GlobalSearch
+          sessions={sessions}
+          notes={notes}
+          files={files.map((file) => ({ name: file.name, text: file.text }))}
+          onOpenSession={openSessionById}
+          onOpenNote={() => {
+            setSearchOpen(false)
+            setNotesOpen(true)
+          }}
+          onClose={() => setSearchOpen(false)}
+        />
+      )}
+      {verifyMessage && (
+        <Verify
+          message={verifyMessage}
+          model={activeModel}
+          settings={settings}
+          onClose={() => setVerifyMessage(null)}
+        />
+      )}
+      {paletteOpen && <CommandPalette actions={paletteActions} onClose={() => setPaletteOpen(false)} />}
+
       {toast && <div className="toast">{toast}</div>}
-    </div>
+      </div>
+    </I18nContext.Provider>
   )
 }

@@ -24,14 +24,23 @@ export async function extractImage(file: File): Promise<{ name: string; base64: 
   }
 }
 
-async function ocrCanvas(canvas: HTMLCanvasElement): Promise<string | null> {
+async function ocrCanvas(canvas: HTMLCanvasElement, langs = 'ita+eng'): Promise<string | null> {
   try {
-    const name = 'tesseract.js'
-    const mod = (await import(/* @vite-ignore */ name)) as any
-    const result = await mod.recognize(canvas, 'ita+eng', { logger: () => undefined })
+    const mod = (await import('tesseract.js')) as typeof import('tesseract.js')
+    const result = await mod.recognize(canvas, langs, { logger: () => undefined })
     return result?.data?.text?.trim() || null
   } catch {
     return null
+  }
+}
+
+export async function ocrDataUrl(dataUrl: string, langs = 'ita+eng'): Promise<string> {
+  try {
+    const mod = (await import('tesseract.js')) as typeof import('tesseract.js')
+    const result = await mod.recognize(dataUrl, langs, { logger: () => undefined })
+    return result?.data?.text?.trim() || ''
+  } catch {
+    return ''
   }
 }
 

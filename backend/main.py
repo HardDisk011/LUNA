@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import html
+import ipaddress
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import AsyncIterator
+from urllib.parse import parse_qs, unquote, urlparse
 
 import httpx
 from fastapi import FastAPI, HTTPException, Request
@@ -18,6 +22,77 @@ DIST = Path(os.environ.get("LUNA_DIST", ROOT / "dist")).resolve()
 
 TIMEOUT = httpx.Timeout(connect=10.0, read=None, write=60.0, pool=None)
 CONNECT_ERROR = "Ollama non e' raggiungibile. Avvia Ollama e riprova."
+
+WEB_TIMEOUT = httpx.Timeout(connect=8.0, read=20.0, write=20.0, pool=20.0)
+MAX_WEB_BYTES = 3_000_000
+MAX_WEB_TEXT = 12000
+BLOCKED_HOSTS = {"localhost", "metadata.google.internal", "metadata"}
+
+_SRIPT_RE = re.compile(r"(?is)<(script|style|noscript|template|svg)[^>]*>.*?</\1>")
+_TAG_RE = re.compile(r"(?s)<[^>]+>")
+_WS_RE = re.compile(r"[ \t\r\f\v]+")
+_BLANK_RE = re.compile(r"\n\s*\n\s*\n+")
+_TITLE_RE = re.compile(r"(?is)<title[^>]*>(.*?)</title>")
+_DDG_RESULT_RE = re.compile(
+    r'(?is)<a[^>]+class="[^"]*result__a[^"]*"[^>]+href="(?P<href>[^"]+)"[^>]*>(?P<title>.*?)</a>'
+)
+_DDG_SNIPPET_RE = re.compile(r'(?is)<a[^>]+class="[^"]*result__snippet[^"]*"[^>]*>(?P<snippet>.*?)</a>')
+
+
+def _safe_url(raw: str) -> str:
+    candidate = (raw or "").strip()
+    if not candidate:
+        raise HTTPException(status_code=400, detail="URL mancante.")
+    if "://" not in candidate:
+        candidate = f"https://{candidate}"
+    parsed = urlparse(candidate)
+    if parsed.scheme not in {"http", "https"}:
+        raise HTTPException(status_code=400, detail="Sono ammessi solo URL http/https.")
+    host = (parsed.hostname or "").lower()
+    if not host:
+        raise HTTPException(status_code=400, detail="Host non valido.")
+    if host in BLOCKED_HOSTS:
+        raise HTTPException(status_code=400, detail="Host non consentito.")
+    try:
+        address = ipaddress.ip_address(host)
+        if address.is_private or address.is_loopback or address.is_reserved or address.is_link_local:
+            raise HTTPException(status_code=400, detail="Indirizzo privato non consentito.")
+    except ValueError:
+        pass
+    return candidate
+
+
+def _clean_html(markup: str) -> str:
+    text = _SRIPT_RE.sub(" ", markup)
+    text = _TAG_RE.sub(" ", text)
+    text = html.unescape(text)
+    text = _WS_RE.sub(" ", text)
+    text = _BLANK_RE.sub("\n\n", text)
+    return text.strip()
+
+
+def _extract_title(markup: str) -> str:
+    match = _TITLE_RE.search(markup)
+    return _clean_html(match.group(1)) if match else ""
+
+
+def _parse_ddg_html(markup: str, limit: int = 6) -> list[dict[str, str]]:
+    titles = list(_DDG_RESULT_RE.finditer(markup))
+    snippets = list(_DDG_SNIPPET_RE.finditer(markup))
+    results: list[dict[str, str]] = []
+    for index, match in enumerate(titles[:limit]):
+        href = html.unescape(match.group("href"))
+        if href.startswith("//"):
+            href = f"https:{href}"
+        if href.startswith("/"):
+            query = parse_qs(urlparse(href).query).get("uddg")
+            href = unquote(query[0]) if query else href
+        title = _clean_html(match.group("title"))
+        snippet = _clean_html(snippets[index].group("snippet")) if index < len(snippets) else ""
+        if title and href:
+            results.append({"title": title, "url": href, "snippet": snippet})
+    return results
+
 
 
 @asynccontextmanager
@@ -137,6 +212,66 @@ async def pull(request: Request):
 @app.delete("/api/delete")
 async def delete(request: Request):
     return await forward_json(request, "DELETE", "/api/delete")
+
+
+@app.post("/api/tools/fetch")
+async def tools_fetch(request: Request):
+    try:
+        payload = await request.json()
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Corpo JSON non valido.")
+    url = _safe_url(str(payload.get("url", "")))
+    headers = {
+        "User-Agent": "L.U.N.A./2.0 (+local study assistant)",
+        "Accept": "text/html,application/xhtml+xml,text/plain,application/json;q=0.8,*/*;q=0.5",
+    }
+    try:
+        async with httpx.AsyncClient(follow_redirects=True, timeout=WEB_TIMEOUT, headers=headers) as client:
+            response = await client.get(url)
+    except httpx.HTTPError as exc:
+        return JSONResponse({"error": f"Impossibile scaricare la pagina: {exc}"}, status_code=502)
+
+    if response.status_code >= 400:
+        return JSONResponse(
+            {"error": f"La pagina ha risposto {response.status_code}."},
+            status_code=502,
+        )
+
+    raw = response.content[:MAX_WEB_BYTES]
+    content_type = response.headers.get("content-type", "")
+    try:
+        markup = raw.decode(response.encoding or "utf-8", errors="replace")
+    except (LookupError, TypeError):
+        markup = raw.decode("utf-8", errors="replace")
+
+    if "html" in content_type or "<html" in markup[:500].lower():
+        title = _extract_title(markup)
+        text = _clean_html(markup)
+    else:
+        title = ""
+        text = markup.strip()
+
+    return {
+        "url": str(response.url),
+        "title": title,
+        "text": text[:MAX_WEB_TEXT],
+        "truncated": len(text) > MAX_WEB_TEXT,
+    }
+
+
+@app.get("/api/tools/search")
+async def tools_search(q: str = "", limit: int = 6):
+    query = q.strip()
+    if not query:
+        return {"results": []}
+    headers = {"User-Agent": "Mozilla/5.0 (compatible; LUNA/2.0; +local)"}
+    try:
+        async with httpx.AsyncClient(follow_redirects=True, timeout=WEB_TIMEOUT, headers=headers) as client:
+            response = await client.get("https://html.duckduckgo.com/html/", params={"q": query})
+        results = _parse_ddg_html(response.text, max(1, min(limit, 10)))
+    except httpx.HTTPError:
+        results = []
+    return {"query": query, "results": results}
 
 
 if (DIST / "assets").is_dir():

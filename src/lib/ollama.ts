@@ -83,12 +83,29 @@ export interface OutgoingMessage {
   images?: string[]
 }
 
+export interface OllamaTool {
+  type: 'function'
+  function: {
+    name: string
+    description: string
+    parameters: Record<string, unknown>
+  }
+}
+
+export interface OllamaToolCall {
+  function: {
+    name: string
+    arguments: Record<string, unknown> | string
+  }
+}
+
 export interface ChatRequest {
   model: string
   messages: OutgoingMessage[]
   system?: string
   format?: 'json'
   options?: ChatOptions
+  tools?: OllamaTool[]
   think?: boolean
   signal?: AbortSignal
   onContent?: (content: string) => void
@@ -100,6 +117,7 @@ export interface CompletionResult {
   evalCount: number
   evalDuration: number
   totalDuration: number
+  toolCalls: OllamaToolCall[]
 }
 
 export interface StreamResult {
@@ -263,6 +281,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
               stream: false,
               think: request.think ?? false,
               format: request.format,
+              tools: request.tools,
               options: request.options,
               messages: [
                 { role: 'system', content: request.system ?? SYSTEM_PROMPT },
@@ -292,7 +311,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
   }
 
   const data = (await response.json()) as {
-    message?: { content?: string }
+    message?: { content?: string; tool_calls?: OllamaToolCall[] }
     eval_count?: number
     eval_duration?: number
     total_duration?: number
@@ -305,6 +324,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
     evalCount: data.eval_count ?? 0,
     evalDuration: data.eval_duration ?? 0,
     totalDuration: data.total_duration ?? 0,
+    toolCalls: Array.isArray(data.message?.tool_calls) ? data.message!.tool_calls! : [],
   }
 }
 

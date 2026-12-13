@@ -1,3 +1,6 @@
+import type { ToolRun } from './tools'
+import type { CitationCheck } from './verify'
+
 export type Role = 'user' | 'assistant'
 
 export interface ChatStats {
@@ -28,6 +31,8 @@ export interface ChatMessage {
   files?: string[]
   images?: string[]
   imageData?: string[]
+  toolRuns?: ToolRun[]
+  citationCheck?: CitationCheck
 }
 
 export interface ContextFile {
@@ -39,6 +44,7 @@ export interface ContextFile {
 export interface ContextImage {
   name: string
   base64: string
+  text?: string
 }
 
 export interface Artifact {

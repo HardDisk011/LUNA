@@ -152,6 +152,32 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               <option value="1h">1 ora</option>
             </select>
           </label>
+          <label className="field-label">
+            Lingua dell'interfaccia
+            <select
+              value={settings.language}
+              onChange={(event) => update('language', event.target.value === 'en' ? 'en' : 'it')}
+            >
+              <option value="it">Italiano</option>
+              <option value="en">English</option>
+            </select>
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={settings.toolsEnabled}
+              onChange={(event) => update('toolsEnabled', event.target.checked)}
+            />
+            Strumenti (calcoli, grafici, conversioni, web)
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={settings.ocrImages}
+              onChange={(event) => update('ocrImages', event.target.checked)}
+            />
+            OCR automatico delle immagini allegate
+          </label>
         </section>
 
         <section className="settings-section">
