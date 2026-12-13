@@ -368,6 +368,14 @@ export function Chat({
                 </div>
               )}
 
+              {message.role === 'assistant' && message.thinking && (
+                <Reasoning
+                  text={message.thinking}
+                  live={streaming && messages[messages.length - 1]?.id === message.id}
+                  autoOpen={!message.content}
+                />
+              )}
+
               {message.role === 'assistant' && message.content ? (
                 <Markdown
                   content={message.content}
@@ -482,7 +490,10 @@ export function Chat({
 
         {streaming && (
           <div className="stream-indicator">
-            <span /> <span /> <span /> L.U.N.A. sta scrivendo…
+            <span /> <span /> <span />{' '}
+            {messages[messages.length - 1]?.thinking && !messages[messages.length - 1]?.content
+              ? 'L.U.N.A. sta ragionando…'
+              : 'L.U.N.A. sta scrivendo…'}
           </div>
         )}
 
@@ -620,5 +631,18 @@ export function Chat({
         {settings.temperature.toFixed(2)} · {settings.numCtx} token · {settings.keepAlive} · {files.length} file · {images.length} immagini
       </div>
     </div>
+  )
+}
+
+function Reasoning({ text, live, autoOpen }: { text: string; live: boolean; autoOpen: boolean }) {
+  const [open, setOpen] = useState(autoOpen)
+  return (
+    <details className="reasoning" open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+      <summary>
+        <Brain size={13} /> Ragionamento
+        {live && <span className="reasoning-live">in corso…</span>}
+      </summary>
+      <pre className="reasoning-text">{text}</pre>
+    </details>
   )
 }

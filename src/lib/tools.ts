@@ -636,18 +636,22 @@ export function buildToolsSystem(base: string): string {
   return [
     base,
     'STRUMENTI: hai a disposizione calcolatrice, grafici di funzioni, conversione unità, costanti fisiche, ricerca e lettura di pagine web. Usa uno strumento quando serve un calcolo esatto o un grafico; se il risultato è già disponibile, usalo per rispondere. Quando mostri un grafico descrivi brevemente cosa si vede.',
+    'GRAFICI: se l’utente chiede un grafico (es. spazio-tempo, velocità-tempo, y = f(x)) chiama sempre plot_function. Se mancano dati o una formula, traccia un caso standard (es. moto rettilineo uniforme s = t) e spiega chiaramente l’ipotesi fatta. Non rifiutare la richiesta.',
   ].join('\n\n')
 }
 
+const PLOT_HINT = /(grafico|grafici|plot|traccia|tracciare|disegna|andamento|curva|diagramma)/i
+
 function extractPlotExpression(text: string): string | null {
   const patterns = [
-    /(?:grafico|plot|traccia|disegna)[^:=]*?(?:di|per)?\s*y\s*=\s*([^\n;]+)/i,
+    /(?:grafico|plot|traccia|disegna|andamento|curva|diagramma)[^:=]*?(?:di|per|della|del)?\s*(?:y|s|v|x|f\(x\)|s\(t\)|v\(t\)|x\(t\))\s*=\s*([^\n;]+)/i,
+    /(?:y|s\(t\)|v\(t\)|x\(t\)|f\(x\))\s*=\s*([^\n;]+)/i,
     /(?:grafico|plot|traccia|disegna)[^:=]*?(?:di|per)?\s*([a-zA-Z0-9xX()+\-*/^.\s]+)/i,
   ]
   for (const pattern of patterns) {
     const match = text.match(pattern)
     if (!match) continue
-    const expression = match[1].replace(/[,.]$/, '').trim()
+    const expression = match[1].replace(/[,.;]$/, '').trim()
     if (!expression || !/[xX]/.test(expression)) continue
     try {
       if (sampleFunction(expression, -10, 10, 20).length >= 2) return expression
@@ -658,39 +662,95 @@ function extractPlotExpression(text: string): string | null {
   return null
 }
 
-export function inferDirectToolRuns(text: string): ToolRun[] {
-  const runs: ToolRun[] = []
-  const expression = extractPlotExpression(text)
-  if (expression) {
-    const xMin = text.match(/(?:da|tra|from)\s*(-?\d+(?:\.\d+)?)/i)
-    const xMax = text.match(/(?:a|fino a|to)\s*(-?\d+(?:\.\d+)?)/i)
-    const points = (() => {
-      try {
-        return sampleFunction(expression, xMin ? Number(xMin[1]) : -10, xMax ? Number(xMax[1]) : 10)
-      } catch {
-        return []
-      }
-    })()
-    if (points.length >= 2) {
-      const ys = points.map((point) => point.y)
-      runs.push({
-        id: newId(),
-        name: 'plot_function',
-        args: { expression },
-        status: 'ok',
-        summary: `Grafico di y = ${expression}`,
-        expression,
-        points,
-        meta: {
-          xMin: points[0].x,
-          xMax: points[points.length - 1].x,
-          yMin: Math.min(...ys),
-          yMax: Math.max(...ys),
-        },
-      })
+interface ConceptPlot {
+  expression: string
+  summary: string
+  xLabel: string
+  yLabel: string
+}
+
+function inferConceptPlot(text: string): ConceptPlot | null {
+  if (!PLOT_HINT.test(text)) return null
+  const value = text.toLowerCase()
+  if (/(spazio[\s-]?tempo|posizione[\s-]?tempo|diagramma orario|s\s*\(\s*t\s*\)|spostamento[^.]*tempo)/.test(value)) {
+    return {
+      expression: 'x',
+      summary: 'Grafico spazio-tempo · moto rettilineo uniforme s = t (ipotesi v = 1 m/s)',
+      xLabel: 'tempo (s)',
+      yLabel: 'spazio (m)',
     }
   }
-  return runs
+  if (/(velocit[aà][\s-]?tempo|accelerazione[\s-]?tempo|v\s*\(\s*t\s*\)|a\s*\(\s*t\s*\))/.test(value)) {
+    return {
+      expression: '1',
+      summary: 'Grafico velocità-tempo · moto uniforme v = 1 m/s (ipotesi)',
+      xLabel: 'tempo (s)',
+      yLabel: 'velocità (m/s)',
+    }
+  }
+  return null
+}
+
+function makePlotRun(
+  expression: string,
+  min: number,
+  max: number,
+  summary: string,
+  xLabel = 'x',
+  yLabel = 'y',
+): ToolRun | null {
+  let points: PlotPoint[]
+  try {
+    points = sampleFunction(expression, min, max)
+  } catch {
+    return null
+  }
+  if (points.length < 2) return null
+  const ys = points.map((point) => point.y)
+  return {
+    id: newId(),
+    name: 'plot_function',
+    args: { expression },
+    status: 'ok',
+    summary,
+    expression,
+    points,
+    meta: {
+      xMin: points[0].x,
+      xMax: points[points.length - 1].x,
+      yMin: Math.min(...ys),
+      yMax: Math.max(...ys),
+      xLabel,
+      yLabel,
+    },
+  }
+}
+
+export function inferDirectToolRuns(text: string): ToolRun[] {
+  const expression = extractPlotExpression(text)
+  const range = text.match(/(?:da|tra|from)\s*(-?\d+(?:\.\d+)?)[^.]*?(?:a|fino a|to|e)\s*(-?\d+(?:\.\d+)?)/i)
+  const xMin = range ? Number(range[1]) : -10
+  const xMax = range ? Number(range[2]) : 10
+
+  if (expression) {
+    const run = makePlotRun(expression, xMin, xMax, `Grafico di y = ${expression}`)
+    if (run) return [run]
+  }
+
+  const concept = inferConceptPlot(text)
+  if (concept) {
+    const run = makePlotRun(
+      concept.expression,
+      xMin,
+      xMax,
+      concept.summary,
+      concept.xLabel,
+      concept.yLabel,
+    )
+    if (run) return [run]
+  }
+
+  return []
 }
 
 export async function planToolCalls(input: {

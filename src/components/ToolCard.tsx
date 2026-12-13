@@ -18,6 +18,8 @@ export function ToolCard({ run }: { run: ToolRun }) {
   const Icon = ICONS[run.name] ?? Sigma
   const hasPlot = Boolean(run.points && run.points.length > 1)
   const detail = run.status === 'error' ? run.summary : run.result ?? ''
+  const labelX = typeof run.meta?.xLabel === 'string' && run.meta.xLabel !== 'x' ? run.meta.xLabel : undefined
+  const labelY = typeof run.meta?.yLabel === 'string' && run.meta.yLabel !== 'y' ? run.meta.yLabel : undefined
 
   return (
     <div className={`tool-card${run.status === 'error' ? ' tool-card--error' : ''}`}>
@@ -36,7 +38,9 @@ export function ToolCard({ run }: { run: ToolRun }) {
         )}
       </div>
 
-      {hasPlot && run.points && <Plot points={run.points} expression={run.expression} />}
+      {hasPlot && run.points && (
+        <Plot points={run.points} expression={run.expression} xLabel={labelX} yLabel={labelY} />
+      )}
 
       {open && detail && !hasPlot && run.name !== 'calculator' && (
         <pre className="tool-card-detail">{detail.slice(0, 4000)}</pre>

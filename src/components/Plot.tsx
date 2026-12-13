@@ -6,11 +6,13 @@ import { formatNumber } from '../lib/tools'
 interface PlotProps {
   points: PlotPoint[]
   expression?: string
+  xLabel?: string
+  yLabel?: string
   height?: number
 }
 
 const WIDTH = 640
-const PAD = { top: 18, right: 20, bottom: 34, left: 46 }
+const PAD = { top: 18, right: 20, bottom: 40, left: 54 }
 
 function niceStep(span: number): number {
   if (!Number.isFinite(span) || span <= 0) return 1
@@ -21,7 +23,7 @@ function niceStep(span: number): number {
   return step * power
 }
 
-export function Plot({ points, expression, height = 260 }: PlotProps) {
+export function Plot({ points, expression, xLabel, yLabel, height = 260 }: PlotProps) {
   const chart = useMemo(() => {
     if (points.length < 2) return null
     const xs = points.map((point) => point.x)
@@ -105,8 +107,35 @@ export function Plot({ points, expression, height = 260 }: PlotProps) {
           <line x1={PAD.left} x2={PAD.left + chart.plotWidth} y1={chart.zeroY} y2={chart.zeroY} className="plot-axis" />
         )}
         <path d={chart.path} className="plot-line" fill="none" />
+        {xLabel && (
+          <text
+            x={PAD.left + chart.plotWidth / 2}
+            y={height - 4}
+            textAnchor="middle"
+            className="plot-axis-label"
+          >
+            {xLabel}
+          </text>
+        )}
+        {yLabel && (
+          <text
+            x={12}
+            y={PAD.top + chart.plotHeight / 2}
+            textAnchor="middle"
+            transform={`rotate(-90 12 ${PAD.top + chart.plotHeight / 2})`}
+            className="plot-axis-label"
+          >
+            {yLabel}
+          </text>
+        )}
       </svg>
-      {expression && <figcaption>y = {expression}</figcaption>}
+      {xLabel && yLabel ? (
+        <figcaption>
+          {yLabel} vs {xLabel}
+        </figcaption>
+      ) : (
+        expression && <figcaption>y = {expression}</figcaption>
+      )}
     </figure>
   )
 }

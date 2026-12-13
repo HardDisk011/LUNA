@@ -28,6 +28,7 @@ export interface ChatMessage {
   stats?: ChatStats
   model?: string
   sources?: SourceRef[]
+  thinking?: string
   files?: string[]
   images?: string[]
   imageData?: string[]

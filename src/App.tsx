@@ -17,6 +17,7 @@ import { Quiz } from './components/Quiz'
 import { Review } from './components/Review'
 import { Sessions } from './components/Sessions'
 import { Settings } from './components/Settings'
+import { SideRail, type RailSection } from './components/SideRail'
 import { Study } from './components/Study'
 import { Verify } from './components/Verify'
 import { runBenchmark } from './lib/benchmark'
@@ -538,6 +539,12 @@ export default function App() {
               current.map((message) => (message.id === assistantId ? { ...message, content } : message)),
             )
           },
+          onThinking: (thinking) => {
+            setError(null)
+            setMessages((current) =>
+              current.map((message) => (message.id === assistantId ? { ...message, thinking } : message)),
+            )
+          },
         })
 
         const citationCheck = verifyCitations(result.content, sources)
@@ -549,6 +556,7 @@ export default function App() {
                   content: result.content,
                   stats: result.stats ?? undefined,
                   sources,
+                  thinking: result.thinking || message.thinking,
                   toolRuns: toolRuns.length ? toolRuns : message.toolRuns,
                   citationCheck,
                   latencyMs: Math.round(performance.now() - started),
@@ -774,6 +782,35 @@ export default function App() {
     if (action === 'clear') resetWorkspace()
   }
 
+  const openRail = (section: RailSection) => {
+    if (section === 'sessions') setSessionsOpen(true)
+    if (section === 'search') setSearchOpen(true)
+    if (section === 'review') setReviewOpen(true)
+    if (section === 'notes') setNotesOpen(true)
+    if (section === 'compare') setCompareOpen(true)
+    if (section === 'benchmark') setBenchmarkOpen(true)
+    if (section === 'models') setManagerOpen(true)
+    if (section === 'settings') setSettingsOpen(true)
+  }
+
+  const railActive: RailSection | undefined = reviewOpen
+    ? 'review'
+    : notesOpen
+      ? 'notes'
+      : searchOpen
+        ? 'search'
+        : sessionsOpen
+          ? 'sessions'
+          : compareOpen
+            ? 'compare'
+            : benchmarkOpen
+              ? 'benchmark'
+              : managerOpen
+                ? 'models'
+                : settingsOpen
+                  ? 'settings'
+                  : undefined
+
   const profile = useMemo(() => detectMachine(), [])
   const commands = useMemo(() => [...presetCommands(presets), ...SLASH_COMMANDS], [presets])
   const i18n = useMemo(() => makeI18n(settings.language), [settings.language])
@@ -860,23 +897,12 @@ export default function App() {
       </header>
 
       <main className="workspace">
-        <aside className="side-rail">
-          <button type="button" className="rail-button" title={i18n.t('rail.sessions')} onClick={() => setSessionsOpen(true)}>S</button>
-          <button type="button" className="rail-button" title={i18n.t('rail.compare')} onClick={() => setCompareOpen(true)}>C</button>
-          <button type="button" className="rail-button" title={i18n.t('rail.benchmark')} onClick={() => setBenchmarkOpen(true)}>B</button>
-          <button type="button" className="rail-button" title={i18n.t('rail.models')} onClick={() => setManagerOpen(true)}>M</button>
-          <button type="button" className="rail-button rail-button--review" title={i18n.t('rail.review')} onClick={() => setReviewOpen(true)}>
-            R
-            {dueCount > 0 && <span className="rail-badge">{dueCount > 99 ? '99+' : dueCount}</span>}
-          </button>
-          <button type="button" className="rail-button" title={i18n.t('rail.notes')} onClick={() => setNotesOpen(true)}>N</button>
-          <button type="button" className="rail-button" title={i18n.t('rail.search')} onClick={() => setSearchOpen(true)}>⌕</button>
-          <button type="button" className="rail-button" title={i18n.t('rail.settings')} onClick={() => setSettingsOpen(true)}>⚙</button>
-          <div className="rail-spacer" />
-          <div className="rail-status">
-            <span>{models.length} {i18n.t('app.models')}</span>
-          </div>
-        </aside>
+        <SideRail
+          modelCount={models.length}
+          dueCount={dueCount}
+          active={railActive}
+          onSelect={openRail}
+        />
 
         <Chat
           commands={commands}

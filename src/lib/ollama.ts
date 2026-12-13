@@ -109,6 +109,7 @@ export interface ChatRequest {
   think?: boolean
   signal?: AbortSignal
   onContent?: (content: string) => void
+  onThinking?: (thinking: string) => void
   onStatus?: (status: string) => void
 }
 
@@ -122,6 +123,7 @@ export interface CompletionResult {
 
 export interface StreamResult {
   content: string
+  thinking: string
   stats: ChatStats | null
 }
 
@@ -212,6 +214,7 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
   const decoder = new TextDecoder()
   let buffer = ''
   let content = ''
+  let thinking = ''
   let stats: ChatStats | null = null
 
   while (true) {
@@ -224,7 +227,7 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
     for (const line of lines) {
       if (!line.trim()) continue
       let chunk: {
-        message?: { content?: string }
+        message?: { content?: string; thinking?: string }
         error?: string
         done?: boolean
         done_reason?: string
@@ -253,6 +256,12 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
         }
       }
 
+      const reasoning = chunk.message?.thinking ?? ''
+      if (reasoning) {
+        thinking += reasoning
+        request.onThinking?.(thinking)
+      }
+
       const token = chunk.message?.content ?? ''
       if (token) {
         content += token
@@ -261,7 +270,7 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
     }
   }
 
-  return { content, stats }
+  return { content, thinking, stats }
 }
 
 export async function completeOnce(request: ChatRequest): Promise<CompletionResult> {

@@ -53,6 +53,14 @@ describe('plotting helpers', () => {
     expect(runs[0].points?.length).toBeGreaterThan(1)
   })
 
+  it('falls back to a standard space-time graph', () => {
+    const runs = inferDirectToolRuns('fammi un grafico spazio tempo')
+    expect(runs).toHaveLength(1)
+    expect(runs[0].name).toBe('plot_function')
+    expect(runs[0].meta?.xLabel).toBe('tempo (s)')
+    expect(runs[0].points?.length).toBeGreaterThan(1)
+  })
+
   it('builds model context from runs', () => {
     const [run] = inferDirectToolRuns('traccia il grafico di y = x^2')
     const context = buildToolContext([run])
