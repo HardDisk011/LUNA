@@ -1,11 +1,13 @@
+import { apiBase, authHeaders } from './desktop'
 import { SYSTEM_PROMPT } from './persona'
 import type { ChatStats } from './types'
 
-export const HOST = import.meta.env.VITE_API_HOST ?? ''
-export const DEFAULT_MODEL = 'qwen3.5:9b'
-export const EMBED_MODEL = import.meta.env.VITE_EMBED_MODEL ?? 'nomic-embed-text'
+export const HOST = apiBase()
+export const DEFAULT_MODEL = 'qwen3-8b'
+export const EMBED_MODEL = import.meta.env.VITE_EMBED_MODEL ?? 'nomic-embed'
 
-const api = (path: string) => `${HOST}/api${path}`
+const api = (path: string) => `${apiBase()}/api${path}`
+const authJson = (extra: HeadersInit = {}) => authHeaders({ 'Content-Type': 'application/json', ...extra })
 
 const REQUEST_TIMEOUT_MS = 15000
 const RETRIES = 2
@@ -38,7 +40,7 @@ const fetchWithTimeout = async (url: string, init: RequestInit = {}, timeoutMs =
     else init.signal.addEventListener('abort', onAbort, { once: true })
   }
   try {
-    return await fetch(url, { ...init, signal: controller.signal })
+    return await fetch(url, { ...init, headers: authHeaders(init.headers), signal: controller.signal })
   } finally {
     clearTimeout(timeout)
     init.signal?.removeEventListener('abort', onAbort)
@@ -145,7 +147,9 @@ export async function checkOllama(signal?: AbortSignal): Promise<boolean> {
   try {
     const response = await withRetry(() => fetchWithTimeout(api('/health'), { signal }, 4000), 1, signal)
     if (!response.ok) return false
-    const data = (await response.json()) as { online?: boolean }
+    const data = (await response.json()) as { online?: boolean; provider?: string; engine?: { runtime_ready?: boolean; installed_chat?: string[] } }
+    if (typeof data.online === 'boolean' && data.provider !== 'llamacpp') return data.online
+    if (data.provider === 'llamacpp') return Boolean(data.online)
     return Boolean(data.online)
   } catch {
     return false
@@ -157,11 +161,11 @@ export async function deleteModel(name: string): Promise<void> {
   try {
     response = await fetchWithTimeout(api('/delete'), {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authJson(),
       body: JSON.stringify({ name }),
     })
   } catch (error) {
-    throw networkError(error, 'Ollama non è raggiungibile.')
+    throw networkError(error, 'Il backend di L.U.N.A. non è raggiungibile.')
   }
   if (!response.ok) throw new Error(`Impossibile rimuovere ${name} (${response.status}).`)
 }
@@ -170,10 +174,10 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
   let response: Response
   try {
     response = await withRetry(async () => {
-      request.onStatus?.('Connessione a Ollama…')
+      request.onStatus?.('Connessione al motore…')
       const res = await fetch(api('/chat'), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authJson(),
         signal: request.signal,
         body: JSON.stringify({
           model: request.model,
@@ -191,7 +195,7 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
       return res
     }, 1, request.signal)
   } catch (error) {
-    throw networkError(error, 'Ollama non è raggiungibile. Avvia Ollama e riprova.')
+    throw networkError(error, 'Il motore locale non è raggiungibile. Riprova.')
   }
 
   if (!response.ok) {
@@ -205,7 +209,7 @@ export async function streamChat(request: ChatRequest): Promise<StreamResult> {
     } catch {
       /* ignore */
     }
-    throw new Error(`Errore Ollama (${response.status}).${detail}`)
+    throw new Error(`Errore motore (${response.status}).${detail}`)
   }
 
   const reader = response.body?.getReader()
@@ -278,12 +282,12 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
   try {
     response = await withRetry(
       () => {
-        request.onStatus?.('Connessione a Ollama…')
+        request.onStatus?.('Connessione al motore…')
         return fetchWithTimeout(
           api('/chat'),
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: authJson(),
             signal: request.signal,
             body: JSON.stringify({
               model: request.model,
@@ -305,7 +309,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
       request.signal,
     )
   } catch (error) {
-    throw networkError(error, 'Ollama non è raggiungibile. Avvia Ollama e riprova.')
+    throw networkError(error, 'Il motore locale non è raggiungibile. Riprova.')
   }
 
   if (!response.ok) {
@@ -316,7 +320,7 @@ export async function completeOnce(request: ChatRequest): Promise<CompletionResu
     } catch {
       /* ignore */
     }
-    throw new Error(`Errore Ollama (${response.status}).${detail}`)
+    throw new Error(`Errore motore (${response.status}).${detail}`)
   }
 
   const data = (await response.json()) as {
@@ -358,31 +362,38 @@ export async function embed(texts: string[], signal?: AbortSignal): Promise<numb
 }
 
 export async function pullModel(
-  model: string,
+  name: string,
   onProgress: (progress: PullProgress) => void,
   signal?: AbortSignal,
 ): Promise<void> {
   let response: Response
   try {
-    response = await fetch(api("/pull"), {
+    response = await fetch(api('/pull'), {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authJson(),
       signal,
-      body: JSON.stringify({ name: model, stream: true }),
+      body: JSON.stringify({ name, stream: true }),
     })
   } catch (error) {
-    throw networkError(error, 'Ollama non è raggiungibile.')
+    throw networkError(error, 'Il motore locale non è raggiungibile.')
   }
 
-  if (!response.ok) throw new Error(`Download non riuscito (${response.status}).`)
+  if (!response.ok) {
+    let detail = ''
+    try {
+      const body = (await response.json()) as { error?: string }
+      detail = body.error ? ` ${body.error}` : ''
+    } catch {
+      /* ignore */
+    }
+    throw new Error(`Download non riuscito (${response.status}).${detail}`)
+  }
 
   const reader = response.body?.getReader()
   if (!reader) throw new Error('Streaming non disponibile.')
 
   const decoder = new TextDecoder()
   let buffer = ''
-  let succeeded = false
-
   while (true) {
     const { done, value } = await reader.read()
     if (done) break
@@ -392,32 +403,66 @@ export async function pullModel(
 
     for (const line of lines) {
       if (!line.trim()) continue
-      let chunk: {
-        status?: string
-        completed?: number
-        total?: number
-        error?: string
-      }
+      let chunk: { status?: string; completed?: number; total?: number; error?: string }
       try {
         chunk = JSON.parse(line) as typeof chunk
       } catch {
         continue
       }
-
       if (chunk.error) throw new Error(chunk.error)
-      const status = chunk.status ?? 'Download in corso…'
       const percent =
-        chunk.total && chunk.completed !== undefined
-          ? Math.min(100, Math.round((chunk.completed / chunk.total) * 100))
+        typeof chunk.completed === 'number' && typeof chunk.total === 'number' && chunk.total > 0
+          ? Math.round((chunk.completed / chunk.total) * 100)
           : null
-
-      onProgress({ status, percent })
-      if (status === 'success') {
-        succeeded = true
-        return
-      }
+      onProgress({ status: chunk.status ?? 'Download…', percent })
     }
   }
+}
 
-  if (!succeeded) throw new Error('Download interrotto.')
+export interface EngineStatus {
+  provider: string
+  status: 'stopped' | 'starting' | 'running' | 'error'
+  model_id: string | null
+  model_name: string | null
+  context: number | null
+  runtime_ready: boolean
+  runtime_tag?: string | null
+  data_dir?: string
+  ram_gb?: number
+  recommended_model?: string
+  installed_chat?: string[]
+  error?: string | null
+}
+
+export async function getEngineStatus(signal?: AbortSignal): Promise<EngineStatus | null> {
+  try {
+    const response = await withRetry(() => fetchWithTimeout(api('/engine/status'), { signal }, 5000), 1, signal)
+    if (!response.ok) return null
+    return (await response.json()) as EngineStatus
+  } catch {
+    return null
+  }
+}
+
+export async function startEngine(modelId?: string): Promise<EngineStatus> {
+  const response = await fetchWithTimeout(api('/engine/start'), {
+    method: 'POST',
+    headers: authJson(),
+    body: JSON.stringify(modelId ? { model_id: modelId } : {}),
+  }, 20000)
+  const data = (await response.json().catch(() => ({}))) as EngineStatus & { error?: string }
+  if (!response.ok) throw new Error(data.error || 'Impossibile avviare il motore.')
+  return data
+}
+
+export async function stopEngine(): Promise<void> {
+  await fetchWithTimeout(api('/engine/stop'), { method: 'POST', headers: authJson() }, 10000)
+}
+
+export async function downloadEngineRuntime(): Promise<void> {
+  const response = await fetchWithTimeout(api('/engine/runtime/download'), { method: 'POST', headers: authJson() }, 20000)
+  if (!response.ok) {
+    const data = (await response.json().catch(() => ({}))) as { error?: string }
+    throw new Error(data.error || 'Download runtime non riuscito.')
+  }
 }

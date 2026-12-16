@@ -8,11 +8,34 @@ Assistente di studio locale con frontend React/Vite e backend Python (FastAPI) c
 - Node.js 20+
 - Ollama installato e disponibile nel `PATH`
 
-## Avvio rapido
+## Avvio rapido (web/Ollama)
 
 ```bash
 ./run.sh
 ```
+
+## App macOS (Electron + motore locale)
+
+```bash
+npm install
+npm run desktop:dev
+```
+
+Build app locale (senza firma):
+
+```bash
+npm run desktop:app
+```
+
+Build DMG con sidecar Python impacchettato:
+
+```bash
+npm run desktop:dmg
+```
+
+Il DMG generato è `release/LUNA-2.0.0-arm64.dmg`; l'icona dell'app e lo sfondo del DMG sono in `assets/`.
+
+L'app desktop usa il backend locale come sidecar e può scaricare runtime/modelli llama.cpp da Impostazioni motore.
 
 `run.sh`:
 - avvia Ollama se non è già attivo;
@@ -62,6 +85,9 @@ npm run test:backend
 ## Struttura
 
 - `backend/` — API FastAPI che inoltra le richieste a Ollama e serve `dist/`.
+- `electron/` — shell desktop Electron e avvio del backend come sidecar.
+- `assets/` — icona `.icns`, PNG e sfondo del DMG.
+- `scripts/` — build del sidecar Python con PyInstaller.
 - `src/` — app React (chat, RAG locale, studio/quiz, benchmark).
 - `public/` — manifest PWA, service worker e icone.
 - `run.sh` — avvio locale end-to-end.

@@ -522,7 +522,7 @@ export function Chat({
           </div>
         )}
 
-        {!online && <div className="error-banner">Ollama offline: avvia `ollama serve` o `./run.sh` per chattare.</div>}
+        {!online && <div className="error-banner">Backend non raggiungibile. Riavvia L.U.N.A. (se usi Ollama: avvia `ollama serve`).</div>}
         {status && !error && <div className="status-banner">{status}</div>}
         {error && <div className="error-banner">{error}</div>}
 

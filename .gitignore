@@ -2,8 +2,12 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv-sidecar/
 node_modules/
 dist/
+build/
+release/
+assets/luna.iconset/
 .env
 .env.*
 .DS_Store

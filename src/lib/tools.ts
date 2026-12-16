@@ -1,4 +1,5 @@
-import { HOST, completeOnce, type OllamaTool } from './ollama'
+import { apiBase, authHeaders } from './desktop'
+import { completeOnce, type OllamaTool } from './ollama'
 import type { ChatSettings } from './settings'
 
 export type ToolName =
@@ -524,7 +525,9 @@ const asNumber = (value: unknown, fallback: number) =>
   typeof value === 'number' && Number.isFinite(value) ? value : typeof value === 'string' && value.trim() && Number.isFinite(Number(value)) ? Number(value) : fallback
 
 async function backendJson(path: string, init?: RequestInit): Promise<Record<string, unknown>> {
-  const response = await fetch(`${HOST}${path}`, init)
+  const headers = authHeaders(init?.headers)
+  if (init?.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json')
+  const response = await fetch(`${apiBase()}${path}`, { ...init, headers })
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>
   if (!response.ok) throw new Error(asString(data.error) || `Errore ${response.status}`)
   return data

@@ -64,7 +64,12 @@ code, pre, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monosp
   background: rgba(20,22,26,0.72);
   backdrop-filter: saturate(140%) blur(20px);
   -webkit-backdrop-filter: saturate(140%) blur(20px);
+  -webkit-app-region: drag;
 }
+.topbar button, .topbar input, .topbar select, .topbar textarea, .topbar a, .model-menu, .model-picker {
+  -webkit-app-region: no-drag;
+}
+:root.is-desktop.is-darwin .topbar { padding-left: 92px; }
 .brand { display: flex; align-items: center; gap: 12px; min-width: 220px; }
 .brand-mark {
   width: 34px; height: 34px; display: grid; place-items: center;

@@ -143,9 +143,7 @@ export function ModelPicker({
 }
 
 const CATALOG_NAMES = [
-  'qwen3.5:9b',
-  'qwen3:8b',
-  'deepseek-r1:8b',
-  'qwen2.5:3b',
-  'qwen2.5:1.5b',
+  'qwen3-8b',
+  'qwen3-4b',
+  'nomic-embed',
 ]

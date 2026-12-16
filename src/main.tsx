@@ -10,7 +10,8 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+const desktop = typeof window !== 'undefined' && Boolean((window as any).luna?.isDesktop)
+if (import.meta.env.PROD && !desktop && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     void navigator.serviceWorker.register('/sw.js')
   })

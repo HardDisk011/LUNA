@@ -25,7 +25,7 @@ export function ModelManager({ models, activeModel, onDelete, onClose }: ModelMa
   return (
     <Modal
       title="Gestione modelli"
-      subtitle="Modelli installati in Ollama e spazio occupato su disco."
+      subtitle="Modelli locali installati e spazio occupato su disco."
       onClose={onClose}
       wide
     >

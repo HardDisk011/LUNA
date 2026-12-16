@@ -2,7 +2,10 @@
   "name": "luna",
   "private": true,
   "version": "2.0.0",
+  "description": "Assistente di studio locale con frontend React e backend Python",
+  "author": "HardDisk011",
   "type": "module",
+  "main": "electron/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
@@ -10,6 +13,13 @@
     "typecheck": "tsc --noEmit",
     "backend": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload",
     "serve": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000",
+    "sidecar": "python3 -m backend.sidecar",
+    "sidecar:build": "bash scripts/build-sidecar.sh",
+    "desktop:dev": "concurrently -k -s first \"npm:dev\" \"wait-on http://127.0.0.1:5173 && electron .\"",
+    "desktop:dev:dist": "npm run build && LUNA_LOAD_DIST=1 electron .",
+    "desktop:app": "npm run build && electron-builder --mac --arm64 --dir",
+    "desktop:dmg": "npm run build && npm run sidecar:build && electron-builder --mac --arm64",
+    "desktop:dist": "npm run desktop:dmg",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -26,12 +36,54 @@
     "remark-gfm": "^4.0.1",
     "tesseract.js": "^5.1.1"
   },
+  "build": {
+    "appId": "it.luna.desktop",
+    "productName": "LUNA",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "dist/backend/luna-backend",
+        "to": "backend/luna-backend",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "target": [
+        "dmg"
+      ],
+      "icon": "assets/icon.icns",
+      "hardenedRuntime": false,
+      "identity": null
+    },
+    "dmg": {
+      "format": "UDBZ",
+      "background": "assets/dmg-background.png",
+      "window": {
+        "width": 660,
+        "height": 420
+      }
+    }
+  },
   "devDependencies": {
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "concurrently": "^10.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "wait-on": "^9.5.1"
   }
 }
