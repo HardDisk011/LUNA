@@ -1,0 +1,68 @@
+name: Release Linux
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+jobs:
+  build-linux:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            arch: x64
+            builder_args: "--linux --x64"
+          - os: ubuntu-24.04-arm
+            arch: arm64
+            builder_args: "--linux --arm64"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install system deps
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfuse2
+
+      - run: npm ci
+
+      - name: Build frontend
+        run: npm run build
+
+      - name: Build Python sidecar
+        run: npm run sidecar:build:linux
+
+      - name: Package Electron app
+        run: npx electron-builder ${{ matrix.builder_args }} --publish never
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Upload release assets
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release/LUNA-*-linux-*.AppImage
+            release/LUNA-*-linux-*.deb
+            release/LUNA-*-linux-*.yml
+            release/latest-linux*.yml
+
+      - name: Upload artifacts
+        if: github.event_name != 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-linux-${{ matrix.arch }}
+          path: |
+            release/LUNA-*-linux-*.AppImage
+            release/LUNA-*-linux-*.deb

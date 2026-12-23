@@ -94,13 +94,22 @@ run_root() {
 }
 
 fetch() {
-  local url="$1" out="$2"
+  local url="$1" out="$2" label="${3:-$1}"
   if have curl; then
-    curl -fL --retry 3 --connect-timeout 15 -o "$out" "$url"
+    if ! curl -fL --retry 3 --connect-timeout 15 -o "$out" "$url"; then
+      err "Download fallito: $label. La release v$VERSION potrebbe non includere questo asset. Controlla: https://github.com/${REPO}/releases/tag/v${VERSION}"
+    fi
   elif have wget; then
-    wget -O "$out" "$url"
+    if ! wget -O "$out" "$url"; then
+      err "Download fallito: $label. La release v$VERSION potrebbe non includere questo asset. Controlla: https://github.com/${REPO}/releases/tag/v${VERSION}"
+    fi
   else
     err "Serve curl o wget per scaricare LUNA."
+  fi
+  [ -s "$out" ] || err "Download vuoto: $label"
+  # Avoid installing GitHub HTML error pages.
+  if head -c 64 "$out" | grep -qi '<!doctype\|<html'; then
+    err "Asset non trovato: $label. La release v$VERSION potrebbe non includere ancora i build Linux. Controlla: https://github.com/${REPO}/releases/tag/v${VERSION}"
   fi
 }
 
@@ -164,7 +173,7 @@ trap cleanup EXIT
 
 if [ "$use_deb" -eq 1 ]; then
   log "Download $DEB ..."
-  fetch "$ASSET_BASE/$DEB" "$TMP/$DEB"
+  fetch "$ASSET_BASE/$DEB" "$TMP/$DEB" "$DEB"
   log "Installazione pacchetto .deb..."
   if [ -n "$SUDO" ]; then
     $SUDO dpkg -i "$TMP/$DEB" || $SUDO apt-get -f install -y
@@ -176,7 +185,7 @@ if [ "$use_deb" -eq 1 ]; then
 fi
 
 log "Download $APPIMAGE ..."
-fetch "$ASSET_BASE/$APPIMAGE" "$TMP/$APPIMAGE"
+fetch "$ASSET_BASE/$APPIMAGE" "$TMP/$APPIMAGE" "$APPIMAGE"
 
 remove_existing
 run_root mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
@@ -184,22 +193,28 @@ run_root mkdir -p "$INSTALL_DIR" "$BIN_DIR" "$DESKTOP_DIR" "$ICON_DIR"
 run_root cp "$TMP/$APPIMAGE" "$INSTALL_DIR/LUNA.AppImage"
 run_root chmod 755 "$INSTALL_DIR/LUNA.AppImage"
 
-# extract icon from appimage if possible, otherwise embed a fallback note
+# extract icon from appimage if possible
 ICON_SRC=""
-if have unsquashfs; then
+if [ -x "$INSTALL_DIR/LUNA.AppImage" ]; then
   (
     cd "$TMP"
     "$INSTALL_DIR/LUNA.AppImage" --appimage-extract usr/share/icons/hicolor/512x512/apps/luna.png >/dev/null 2>&1 || true
-  )
+  ) || true
   if [ -f "$TMP/squashfs-root/usr/share/icons/hicolor/512x512/apps/luna.png" ]; then
     ICON_SRC="$TMP/squashfs-root/usr/share/icons/hicolor/512x512/apps/luna.png"
   fi
 fi
 
-# fallback: try to fetch icon from repo at this version
+# fallback: try to fetch icon from repo at this version (best-effort)
 if [ -z "$ICON_SRC" ]; then
-  fetch "https://raw.githubusercontent.com/${REPO}/v${VERSION}/assets/icon.png" "$TMP/icon.png" 2>/dev/null || true
-  if [ -f "$TMP/icon.png" ]; then ICON_SRC="$TMP/icon.png"; fi
+  if have curl; then
+    curl -fL --retry 2 --connect-timeout 10 -o "$TMP/icon.png" "https://raw.githubusercontent.com/${REPO}/v${VERSION}/assets/icon.png" 2>/dev/null || true
+  elif have wget; then
+    wget -O "$TMP/icon.png" "https://raw.githubusercontent.com/${REPO}/v${VERSION}/assets/icon.png" 2>/dev/null || true
+  fi
+  if [ -f "$TMP/icon.png" ] && [ -s "$TMP/icon.png" ] && ! head -c 64 "$TMP/icon.png" | grep -qi '<!doctype\|<html'; then
+    ICON_SRC="$TMP/icon.png"
+  fi
 fi
 if [ -n "$ICON_SRC" ]; then
   run_root cp "$ICON_SRC" "$ICON_DIR/luna.png"

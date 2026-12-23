@@ -36,8 +36,14 @@ function isFile(candidate) {
 
 function packagedBinary() {
   const candidates = [
+    // electron-builder extraResources: to "backend/luna-backend" (mac/linux)
+    path.join(BACKEND_ROOT, 'backend', 'luna-backend', 'luna-backend'),
+    path.join(BACKEND_ROOT, 'backend', 'luna-backend', 'luna-backend.exe'),
+    // alternate layouts
     path.join(BACKEND_ROOT, 'luna-backend', 'luna-backend'),
     path.join(BACKEND_ROOT, 'luna-backend', 'luna-backend.exe'),
+    path.join(BACKEND_ROOT, 'backend', 'luna-backend'),
+    path.join(BACKEND_ROOT, 'backend', 'luna-backend.exe'),
     path.join(BACKEND_ROOT, 'luna-backend'),
     path.join(BACKEND_ROOT, 'luna-backend.exe'),
   ]
