@@ -1,9 +1,12 @@
 {
   "name": "luna",
   "private": true,
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Assistente di studio locale con frontend React e backend Python",
-  "author": "HardDisk011",
+  "author": {
+    "name": "HardDisk011",
+    "email": "harddisk011@users.noreply.github.com"
+  },
   "type": "module",
   "main": "electron/main.cjs",
   "scripts": {
@@ -116,7 +119,8 @@
             "**/*"
           ]
         }
-      ]
+      ],
+      "maintainer": "HardDisk011 <harddisk011@users.noreply.github.com>"
     },
     "dmg": {
       "format": "UDBZ",
@@ -125,7 +129,8 @@
         "width": 660,
         "height": 420
       }
-    }
+    },
+    "deb": {}
   },
   "devDependencies": {
     "@types/react": "^19.3.3",
@@ -138,5 +143,10 @@
     "vite": "^8.4.0",
     "vitest": "^3.2.7",
     "wait-on": "^9.5.1"
+  },
+  "homepage": "https://github.com/HardDisk011/LUNA",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/HardDisk011/LUNA.git"
   }
 }
