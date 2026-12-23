@@ -902,14 +902,9 @@ export default function App() {
         )}
 
         <div className="topbar-status">
-          <button type="button" className="ghost-button" onClick={() => setSessionsOpen(true)}>Sessioni</button>
-          <button type="button" className="ghost-button" onClick={() => setShowIntro(true)}>Intro</button>
-          <button type="button" className={`ghost-button${speakEnabled ? ' ghost-button--active' : ''}`} onClick={() => setSpeakEnabled((current) => !current)}>
-            Voce: {speakEnabled ? 'on' : 'off'}
-          </button>
           <span className={`status-dot ${online ? 'status-dot--live' : ''}`} />
-          <span className="muted">{online ? 'ONLINE' : 'OFFLINE'}</span>
-          <span className="tag tag--machine">{profile.summary}</span>
+          <span className="muted topbar-online">{online ? 'ONLINE' : 'OFFLINE'}</span>
+          <button type="button" className="ghost-button topbar-hide-mobile" onClick={() => setShowIntro(true)}>Intro</button>
         </div>
       </header>
 

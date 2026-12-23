@@ -264,9 +264,6 @@ export function Chat({
           <small>{contextUsage.toFixed(0)}%</small>
         </div>
         <div className="chat-header-actions">
-          <button type="button" className="icon-button" aria-label="Impostazioni rapide" onClick={onSettings}>
-            <Settings2 size={14} />
-          </button>
           <button
             type="button"
             className={`ghost-button${deepReasoning ? ' ghost-button--active' : ''}`}
@@ -274,51 +271,25 @@ export function Chat({
             aria-pressed={deepReasoning}
             onClick={onToggleDeepReasoning}
           >
-            <Brain size={14} /> {deepReasoning ? 'Deep on' : 'Deep'}
+            <Brain size={14} /> <span className="btn-label">Deep</span>
           </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={files.length === 0}
-            title={files.length ? 'Flashcard dal documento' : 'Allega un documento per usare Studio'}
-            aria-label="Apri modalità studio"
-            onClick={onStudy}
-          >
-            <BookOpen size={14} /> Studio
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Flashcard dal documento" aria-label="Apri modalità studio" onClick={onStudy}>
+            <BookOpen size={14} /> <span className="btn-label">Studio</span>
           </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={files.length === 0}
-            title={files.length ? 'Quiz dal documento' : 'Allega un documento per usare Quiz'}
-            aria-label="Apri quiz"
-            onClick={onQuiz}
-          >
-            <Sparkles size={14} /> Quiz
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Quiz dal documento" aria-label="Apri quiz" onClick={onQuiz}>
+            <Sparkles size={14} /> <span className="btn-label">Quiz</span>
           </button>
-          <button
-            type="button"
-            className="ghost-button"
-            disabled={files.length === 0}
-            title={files.length ? 'Domande aperte dal documento' : 'Allega un documento per usare le domande aperte'}
-            aria-label="Apri domande aperte"
-            onClick={onOpenQuestions}
-          >
-            <FileQuestion size={14} /> Aperte
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Domande aperte dal documento" aria-label="Apri domande aperte" onClick={onOpenQuestions}>
+            <FileQuestion size={14} /> <span className="btn-label">Aperte</span>
           </button>
-          <button type="button" className="ghost-button" aria-label="Memoria sessione" onClick={onMemory}>
-            <Brain size={14} /> Memoria
+          <button type="button" className="ghost-button mobile-hide" aria-label="Memoria sessione" onClick={onMemory}>
+            <Brain size={14} /> <span className="btn-label">Memoria</span>
           </button>
-          <button
-            type="button"
-            className="ghost-button"
-            aria-label="Ispeziona contesto"
-            onClick={onInspector}
-          >
-            <RefreshCw size={14} /> Inspector
+          <button type="button" className="ghost-button mobile-hide" aria-label="Ispeziona contesto" onClick={onInspector}>
+            <RefreshCw size={14} /> <span className="btn-label">Inspector</span>
           </button>
-          <button type="button" className="ghost-button" aria-label="Impostazioni" onClick={onSettings}>
-            <Settings2 size={14} /> Impostazioni
+          <button type="button" className="ghost-button mobile-hide" aria-label="Impostazioni" onClick={onSettings}>
+            <Settings2 size={14} /> <span className="btn-label">Impostazioni</span>
           </button>
         </div>
       </header>
