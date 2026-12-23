@@ -242,6 +242,7 @@ export default function App() {
     root.scale = settings.uiScale
     root.contrast = settings.highContrast ? 'high' : 'normal'
     root.motion = settings.reduceMotion ? 'reduced' : 'full'
+    document.documentElement.lang = settings.language
   }, [settings])
 
   useEffect(() => {

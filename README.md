@@ -1,112 +1,137 @@
 # L.U.N.A.
 
-Assistente di studio locale con frontend React/Vite e backend Python (FastAPI) che fa da proxy verso [Ollama](https://ollama.com).
+L.U.N.A. (**Local Unified Neural Assistant**) is a local-first study assistant. It pairs a React/Vite frontend with a Python FastAPI backend that proxies and orchestrates local LLM runtimes (Ollama or a bundled llama.cpp engine) for chat, document-grounded study, quizzes, and review.
 
-## Requisiti
+> Your documents and chats stay on your machine. No cloud backend is required.
 
+## Features
+
+- **Chat with local models** — stream responses from Ollama or the built-in llama.cpp desktop engine.
+- **Document context (RAG)** — attach documents and images; L.U.N.A. builds a local context index and cites retrieved sources (`[pag. N]`).
+- **Study tools** — study mode, quiz generation, flashcards, and SM-2 spaced-repetition review.
+- **Notes & global search** — save notes and search across messages, summaries, notes, and documents.
+- **Model workflows** — compare models, run benchmarks, and manage/pull models.
+- **Tools** — optional calculator/plot/web tools and answer verification.
+- **Desktop app** — Electron packaging for macOS, Windows, and Linux with a bundled Python sidecar.
+- **Multilingual UI** — Italian, English, Spanish, French, German, Portuguese.
+
+## Requirements
+
+### Web / local development
 - Python 3.9+
 - Node.js 20+
-- Ollama installato e disponibile nel `PATH`
+- [Ollama](https://ollama.com) installed and available in `PATH` (for the default Ollama mode)
 
-## Avvio rapido (web/Ollama)
+### Desktop builds
+- Node.js 20+
+- Python 3.9+ (build-time; the sidecar is bundled)
+- Platform-specific toolchain for Electron Builder (macOS for DMG, Windows for NSIS, Linux for AppImage/deb)
+
+## Quick start (web + Ollama)
 
 ```bash
 ./run.sh
 ```
 
-## App macOS (Electron + motore locale)
+`run.sh` will:
+- start Ollama if it is not already running;
+- pull the default model (`qwen3.5:9b`) if missing;
+- create `.venv` and install backend dependencies;
+- install frontend dependencies if needed;
+- build the frontend and start the server at `http://localhost:8000`.
+
+Useful environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `LUNA_MODEL` | `qwen3.5:9b` | Default model |
+| `LUNA_PORT` | `8000` | Backend/web port |
+| `OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama base URL |
+
+## Desktop app
+
+The desktop app runs the Python backend as a local sidecar. In desktop mode it can download/manage a llama.cpp runtime and models from **Engine settings**.
+
+### macOS (Electron + local engine)
 
 ```bash
 npm install
 npm run desktop:dev
 ```
 
-Build app locale (senza firma):
+Build a local unsigned app bundle:
 
 ```bash
 npm run desktop:app
 ```
 
-Build DMG con sidecar Python impacchettato:
+Build a DMG with the bundled Python sidecar:
 
 ```bash
 npm run desktop:dmg
 ```
 
-Il DMG generato è `release/LUNA-<version>-arm64.dmg`; l'icona dell'app e lo sfondo del DMG sono in `assets/`.
+Artifact: `release/LUNA-<version>-arm64.dmg`.
 
-L'app desktop usa il backend locale come sidecar e può scaricare runtime/modelli llama.cpp da Impostazioni motore.
+### Windows (Electron + local engine)
 
-## App Windows (Electron + motore locale)
-
-Installer (PowerShell):
+PowerShell installer (downloads the latest release):
 
 ```powershell
 irm https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-windows.ps1 | iex
 ```
 
-Opzioni utili (script locale):
+Installer options:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.0.2
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.0.3
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Silent
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Uninstall
 ```
 
-L'installer scarica `LUNA-<version>-x64.exe` dalla release GitHub e avvia l'installer NSIS.
+The installer downloads `LUNA-<version>-x64.exe` from GitHub Releases and runs the NSIS installer. Environment-variable overrides for `irm|iex`: `$env:LUNA_VERSION`, `$env:LUNA_SILENT="1"`.
 
-Build locale:
+Local build:
 
 ```bash
 npm run desktop:win
 ```
 
-Lo script scarica un runtime Python Windows x64, installa le dipendenze backend per Windows, compila il frontend e genera l'installer NSIS. L'installer è in `release/LUNA-<version>-x64.exe`; l'icona Windows è `assets/icon.ico`.
+The build script downloads a Windows x64 Python runtime, installs backend dependencies for Windows, builds the frontend, and produces an NSIS installer at `release/LUNA-<version>-x64.exe`.
 
-Il runtime llama.cpp per Windows viene scaricato dall'app al primo avvio del motore locale. Se serve una GPU diversa dal build CPU predefinito, imposta `LUNA_LLAMA_SERVER` o `LUNA_GPU_LAYERS`.
+The llama.cpp runtime for Windows is downloaded by the app on first local-engine start. For a non-default GPU build, set `LUNA_LLAMA_SERVER` or `LUNA_GPU_LAYERS`.
 
-## App Linux (Electron + motore locale)
+### Linux (Electron + local engine)
 
-Installer (consigliato, funziona su ogni distro x64/arm64):
+Installer (recommended, distro-agnostic, x64/arm64):
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-linux.sh | bash
 ```
 
-Opzioni utili:
+Options:
 
-- `--version X.Y.Z` installa una versione specifica
-- `--system` installazione globale in `/opt/luna` (richiede sudo)
-- `--deb` usa il pacchetto `.deb` su sistemi apt (x64)
-- `--uninstall` rimuove LUNA
+```bash
+bash scripts/install-linux.sh --version 2.0.3   # specific version
+bash scripts/install-linux.sh --system           # install under /opt/luna (sudo)
+bash scripts/install-linux.sh --deb              # prefer .deb on apt systems (x64)
+bash scripts/install-linux.sh --uninstall        # remove LUNA
+```
 
-L'installer scarica l'AppImage dalla release GitHub e crea il comando `luna` + voce desktop. Su sistemi senza FUSE, installa `fuse`/`fuse3` oppure usa `--deb`.
+The installer downloads the AppImage from GitHub Releases and creates the `luna` command plus a desktop entry. On systems without FUSE, install `fuse`/`fuse3` or use `--deb`.
 
-Build locale:
+Local build:
 
 ```bash
 npm run desktop:linux        # x64 (AppImage + deb)
 npm run desktop:linux:arm64  # arm64 (AppImage + deb)
 ```
 
-Artefatti: `release/LUNA-<version>-linux-<arch>.AppImage` e `.deb`.
+Artifacts: `release/LUNA-<version>-linux-<arch>.AppImage` and `.deb`.
 
-`run.sh`:
-- avvia Ollama se non è già attivo;
-- scarica il modello predefinito (`qwen3.5:9b`) se manca;
-- crea `.venv` e installa le dipendenze backend;
-- installa le dipendenze frontend se serve;
-- compila il frontend e avvia il server su `http://localhost:8000`.
+## Development
 
-Variabili utili:
-
-- `LUNA_MODEL` (default `qwen3.5:9b`)
-- `LUNA_PORT` (default `8000`)
-- `OLLAMA_HOST` (default `http://127.0.0.1:11434`)
-
-## Sviluppo
-
-Backend (proxy + static serving):
+Backend (FastAPI proxy + static serving):
 
 ```bash
 python3 -m venv .venv
@@ -115,44 +140,76 @@ pip install -r backend/requirements.txt
 npm run backend
 ```
 
-Frontend (Vite dev server, proxy `/api` verso `:8000`):
+Frontend (Vite dev server, proxies `/api` to `:8000`):
 
 ```bash
 npm install
 npm run dev
 ```
 
-Build frontend:
+Desktop dev (Vite + Electron):
+
+```bash
+npm run desktop:dev
+```
+
+Production frontend build:
 
 ```bash
 npm run build
 ```
 
-## Test e quality check
+## Tests & quality checks
 
 ```bash
-npm run lint        # typecheck
-npm run test        # test frontend (vitest)
-npm run test:backend
+npm run lint          # TypeScript typecheck
+npm run test          # frontend tests (Vitest)
+npm run test:backend  # backend tests (pytest)
 ```
 
-## Struttura
+CI runs frontend lint/test/build and backend pytest on pushes/PRs to `main` (`.github/workflows/ci.yml`).
 
-- `backend/` — API FastAPI che inoltra le richieste a Ollama e serve `dist/`.
-- `electron/` — shell desktop Electron e avvio del backend come sidecar.
-- `assets/` — icone `.icns`/`.ico`, PNG e sfondo del DMG.
-- `scripts/` — build del sidecar Python con PyInstaller e del runtime Windows.
-- `src/` — app React (chat, RAG locale, studio/quiz, benchmark).
-- `public/` — manifest PWA, service worker e icone.
-- `run.sh` — avvio locale end-to-end.
+## Releases
+
+Tag pushes (`v*`) trigger GitHub Actions workflows that build and publish release assets:
+
+- `release-linux.yml` — Linux AppImage + deb (x64, arm64)
+- `release-windows.yml` — Windows NSIS installer (x64)
+
+Release assets are attached to the corresponding GitHub Release.
+
+## Project structure
+
+```text
+backend/    FastAPI API, Ollama/llama.cpp integration, local serving
+electron/   Electron main/preload and Python sidecar launcher
+src/        React app (chat, RAG, study/quiz/review, notes, settings)
+public/     PWA manifest, service worker, icons
+scripts/    Sidecar/build scripts and OS installers
+assets/     App/installer icons and DMG background
+tests/      Backend tests (pytest)
+.github/    CI and release workflows
+```
+
+## Configuration notes
+
+- The UI language can be changed in **Settings** (Italian, English, Spanish, French, German, Portuguese).
+- Desktop runtime/model data is stored in the app data directory (shown from the desktop app).
+- For packaged desktop builds, the backend is started as a bundled sidecar; the frontend communicates with the local backend only.
 
 ## Troubleshooting
 
-- **"Ollama non raggiungibile"**: avvia `ollama serve` oppure esegui `./run.sh`.
-- **Modello mancante**: `ollama pull qwen3.5:9b` (o il modello scelto in UI).
-- **Frontend non compilato**: esegui `npm run build` (o usa `./run.sh`).
-- **Porta occupata**: avvia con `LUNA_PORT=8001 ./run.sh`.
+- **"Ollama non raggiungibile" / Ollama not reachable**: start `ollama serve` or run `./run.sh`.
+- **Model missing**: `ollama pull qwen3.5:9b` (or select/pull a model in the UI).
+- **Frontend not built**: run `npm run build` (or use `./run.sh`).
+- **Port already in use**: run `LUNA_PORT=8001 ./run.sh`.
+- **Linux AppImage won't start**: install `fuse`/`fuse3`, or install via the `.deb` package / `--deb`.
+- **Windows SmartScreen warning**: the installer may be unsigned; verify it came from the official GitHub Releases page before proceeding.
 
-## Licenza
+## Security & privacy
 
-MIT. Vedi [LICENSE](LICENSE).
+L.U.N.A. is designed to run locally. Documents, notes, and chat history are stored locally (browser storage / local app data depending on mode). Network access depends on the features you enable (e.g., model pulls, optional web tool).
+
+## License
+
+MIT. See [LICENSE](LICENSE).

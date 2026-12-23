@@ -4,6 +4,7 @@ import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 import { PERSONA_PRESETS } from '../lib/persona'
 import type { PromptPreset } from '../lib/presets'
 import { DEFAULT_SETTINGS, type Accent, type ChatSettings, type UiScale } from '../lib/settings'
+import { LANG_LABELS, useI18n, type Lang } from '../lib/i18n'
 import { Modal } from './Modal'
 
 interface SettingsProps {
@@ -24,6 +25,7 @@ const ACCENTS: { value: Accent; label: string }[] = [
 const SCALES: UiScale[] = ['0.9', '1', '1.15']
 
 export function Settings({ settings, onChange, presets, onPresetsChange, onClose }: SettingsProps) {
+  const { t } = useI18n()
   const [presetName, setPresetName] = useState('')
   const update = <K extends keyof ChatSettings>(key: K, value: ChatSettings[K]) =>
     onChange({ ...settings, [key]: value })
@@ -52,14 +54,14 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
 
   return (
     <Modal
-      title="Impostazioni di L.U.N.A."
-      subtitle="Personalizza voce, persona, contesto e aspetto."
+      title={t("settings.title")}
+      subtitle={t("settings.subtitle")}
       onClose={onClose}
       wide
     >
       <div className="settings-grid">
         <section className="settings-section">
-          <h3>Persona</h3>
+          <h3>{t("settings.persona")}</h3>
           <div className="preset-row">
             {PERSONA_PRESETS.map((preset) => (
               <button
@@ -120,7 +122,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
         </section>
 
         <section className="settings-section">
-          <h3>Modello</h3>
+          <h3>{t("settings.model")}</h3>
           <label className="field-label">
             Temperatura <span>{settings.temperature.toFixed(2)}</span>
             <input
@@ -153,13 +155,14 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
             </select>
           </label>
           <label className="field-label">
-            Lingua dell'interfaccia
+            {t('settings.language')}
             <select
               value={settings.language}
-              onChange={(event) => update('language', event.target.value === 'en' ? 'en' : 'it')}
+              onChange={(event) => update('language', event.target.value as Lang)}
             >
-              <option value="it">Italiano</option>
-              <option value="en">English</option>
+              {(Object.keys(LANG_LABELS) as Lang[]).map((code) => (
+                <option key={code} value={code}>{LANG_LABELS[code]}</option>
+              ))}
             </select>
           </label>
           <label className="check-row">
@@ -168,7 +171,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               checked={settings.toolsEnabled}
               onChange={(event) => update('toolsEnabled', event.target.checked)}
             />
-            Strumenti (calcoli, grafici, conversioni, web)
+            {t('settings.tools')}
           </label>
           <label className="check-row">
             <input
@@ -176,12 +179,12 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               checked={settings.ocrImages}
               onChange={(event) => update('ocrImages', event.target.checked)}
             />
-            OCR automatico delle immagini allegate
+            {t('settings.ocr')}
           </label>
         </section>
 
         <section className="settings-section">
-          <h3>Aspetto e accessibilità</h3>
+          <h3>{t("settings.appearance")}</h3>
           <div className="preset-row">
             {ACCENTS.map((accent) => (
               <button
@@ -213,7 +216,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               checked={settings.highContrast}
               onChange={(event) => update('highContrast', event.target.checked)}
             />
-            Contrasto elevato
+            {t('settings.contrast')}
           </label>
           <label className="check-row">
             <input
@@ -221,7 +224,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               checked={settings.reduceMotion}
               onChange={(event) => update('reduceMotion', event.target.checked)}
             />
-            Riduci le animazioni
+            {t('settings.reduceMotion')}
           </label>
           <label className="check-row">
             <input
@@ -229,17 +232,17 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               checked={settings.deepReasoning}
               onChange={(event) => update('deepReasoning', event.target.checked)}
             />
-            Ragionamento profondo (più lento, più accurato)
+            {t('settings.deep')}
           </label>
         </section>
       </div>
 
       <div className="modal-actions">
         <button type="button" className="ghost-button" onClick={() => onChange(DEFAULT_SETTINGS)}>
-          <RotateCcw size={14} /> Ripristina
+          <RotateCcw size={14} /> {t('settings.reset')}
         </button>
         <button type="button" className="primary-button" onClick={onClose}>
-          <Save size={14} /> Salva e chiudi
+          <Save size={14} /> {t('settings.saveClose')}
         </button>
       </div>
     </Modal>

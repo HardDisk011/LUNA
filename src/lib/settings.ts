@@ -62,7 +62,9 @@ export function loadSettings(): ChatSettings {
       highContrast: typeof parsed.highContrast === 'boolean' ? parsed.highContrast : false,
       reduceMotion: typeof parsed.reduceMotion === 'boolean' ? parsed.reduceMotion : false,
       deepReasoning: typeof parsed.deepReasoning === 'boolean' ? parsed.deepReasoning : false,
-      language: parsed.language === 'en' ? 'en' : 'it',
+      language: (['it','en','es','fr','de','pt'].includes(parsed.language as string)
+        ? (parsed.language as Lang)
+        : DEFAULT_SETTINGS.language),
       ocrImages: typeof parsed.ocrImages === 'boolean' ? parsed.ocrImages : false,
       toolsEnabled: typeof parsed.toolsEnabled === 'boolean' ? parsed.toolsEnabled : true,
     }
