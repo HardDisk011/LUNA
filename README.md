@@ -33,7 +33,7 @@ Build DMG con sidecar Python impacchettato:
 npm run desktop:dmg
 ```
 
-Il DMG generato è `release/LUNA-2.0.0-arm64.dmg`; l'icona dell'app e lo sfondo del DMG sono in `assets/`.
+Il DMG generato è `release/LUNA-<version>-arm64.dmg`; l'icona dell'app e lo sfondo del DMG sono in `assets/`.
 
 L'app desktop usa il backend locale come sidecar e può scaricare runtime/modelli llama.cpp da Impostazioni motore.
 
@@ -43,7 +43,7 @@ L'app desktop usa il backend locale come sidecar e può scaricare runtime/modell
 npm run desktop:win
 ```
 
-Lo script scarica un runtime Python Windows x64, installa le dipendenze backend per Windows, compila il frontend e genera l'installer NSIS. L'installer è in `release/LUNA-2.0.0-x64.exe`; l'icona Windows è `assets/icon.ico`.
+Lo script scarica un runtime Python Windows x64, installa le dipendenze backend per Windows, compila il frontend e genera l'installer NSIS. L'installer è in `release/LUNA-<version>-x64.exe`; l'icona Windows è `assets/icon.ico`.
 
 Il runtime llama.cpp per Windows viene scaricato dall'app al primo avvio del motore locale. Se serve una GPU diversa dal build CPU predefinito, imposta `LUNA_LLAMA_SERVER` o `LUNA_GPU_LAYERS`.
 
