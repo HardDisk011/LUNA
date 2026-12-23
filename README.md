@@ -39,6 +39,24 @@ L'app desktop usa il backend locale come sidecar e può scaricare runtime/modell
 
 ## App Windows (Electron + motore locale)
 
+Installer (PowerShell):
+
+```powershell
+irm https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-windows.ps1 | iex
+```
+
+Opzioni utili (script locale):
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.0.2
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Silent
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Uninstall
+```
+
+L'installer scarica `LUNA-<version>-x64.exe` dalla release GitHub e avvia l'installer NSIS.
+
+Build locale:
+
 ```bash
 npm run desktop:win
 ```
