@@ -12,3 +12,4 @@ assets/luna.iconset/
 .env
 .env.*
 .DS_Store
+android/

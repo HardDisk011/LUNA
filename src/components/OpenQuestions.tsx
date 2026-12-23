@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, RotateCcw, Sparkles, Trophy } from 'lucide-react'
 
 import { parseEvaluation, parseOpenQuestions, type OpenEvaluation, type OpenQuestion } from '../lib/markdown'
-import { completeOnce } from '../lib/ollama'
+import { completeAI } from '../lib/ai'
 import { OPEN_EVAL_SYSTEM, OPEN_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
 import type { ContextFile } from '../lib/types'
@@ -47,7 +47,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
       .slice(0, 16000)
 
     try {
-      const response = await completeOnce({
+      const response = await completeAI(settings, {
         model,
         system: OPEN_SYSTEM,
         messages: [
@@ -95,7 +95,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
     setEvaluating(true)
     setError(null)
     try {
-      const response = await completeOnce({
+      const response = await completeAI(settings, {
         model,
         system: OPEN_EVAL_SYSTEM,
         messages: [

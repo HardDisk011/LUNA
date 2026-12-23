@@ -1,7 +1,7 @@
 {
   "name": "luna",
   "private": true,
-  "version": "2.0.4",
+  "version": "2.1.0",
   "description": "Assistente di studio locale con frontend React e backend Python",
   "author": {
     "name": "HardDisk011",
@@ -28,12 +28,17 @@
     "desktop:linux": "npm run build && npm run sidecar:build:linux && electron-builder --linux --x64",
     "desktop:linux:arm64": "npm run build && npm run sidecar:build:linux && electron-builder --linux --arm64",
     "desktop:dist": "npm run desktop:dmg",
+    "mobile:sync": "npm run build && npx cap sync",
+    "mobile:android": "npm run build && npx cap sync android",
+    "mobile:android:open": "npx cap open android",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:backend": "python3 -m pytest -q"
   },
   "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/core": "^6.2.0",
     "lucide-react": "^1.83.0",
     "mermaid": "^12.4.0",
     "pdfjs-dist": "^6.5.438",
@@ -133,6 +138,7 @@
     "deb": {}
   },
   "devDependencies": {
+    "@capacitor/cli": "^6.2.0",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",

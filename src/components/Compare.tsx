@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Columns3, Copy, MessageSquarePlus, Square } from 'lucide-react'
 
 import { formatRetrieved, retrieve, type ContextIndex } from '../lib/rag'
-import { streamChat, type OllamaModel } from '../lib/ollama'
+import { type OllamaModel } from '../lib/ollama'
+import { streamAI } from '../lib/ai'
 import type { ChatSettings } from '../lib/settings'
 import type { Artifact, ChatStats, ContextFile } from '../lib/types'
 import { Modal } from './Modal'
@@ -81,7 +82,7 @@ export function Compare({
     await Promise.all(
       targets.map(async (model, position) => {
         try {
-          const result = await streamChat({
+          const result = await streamAI(settings, {
             model,
             system,
             messages: [{ role: 'user', content: text }],

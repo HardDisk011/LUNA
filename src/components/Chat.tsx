@@ -522,7 +522,8 @@ export function Chat({
           </div>
         )}
 
-        {!online && <div className="error-banner">Backend non raggiungibile. Riavvia L.U.N.A. (se usi Ollama: avvia `ollama serve`).</div>}
+        {!online && settings.provider !== 'byok' && <div className="error-banner">Backend non raggiungibile. Riavvia L.U.N.A. (se usi Ollama: avvia `ollama serve`).</div>}
+        {!online && settings.provider === 'byok' && <div className="error-banner">Configura provider BYOK in Impostazioni (Base URL + API key + modello).</div>}
         {status && !error && <div className="status-banner">{status}</div>}
         {error && <div className="error-banner">{error}</div>}
 

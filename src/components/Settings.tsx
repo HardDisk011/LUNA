@@ -181,6 +181,48 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
             />
             {t('settings.ocr')}
           </label>
+
+          <h3 className="settings-subhead">Provider AI</h3>
+          <label className="field-label">
+            Modalità
+            <select value={settings.provider} onChange={(event) => update('provider', event.target.value === 'byok' ? 'byok' : 'local')}>
+              <option value="local">Locale (Ollama / motore desktop)</option>
+              <option value="byok">BYOK (API key personale)</option>
+            </select>
+          </label>
+          {settings.provider === 'byok' && (
+            <>
+              <label className="field-label">
+                Base URL (OpenAI-compatible)
+                <input
+                  type="url"
+                  value={settings.byokBaseUrl}
+                  onChange={(event) => update('byokBaseUrl', event.target.value)}
+                  placeholder="https://api.openai.com/v1"
+                />
+              </label>
+              <label className="field-label">
+                API key
+                <input
+                  type="password"
+                  value={settings.byokApiKey}
+                  onChange={(event) => update('byokApiKey', event.target.value)}
+                  placeholder="sk-..."
+                  autoComplete="off"
+                />
+              </label>
+              <label className="field-label">
+                Modello
+                <input
+                  type="text"
+                  value={settings.byokModel}
+                  onChange={(event) => update('byokModel', event.target.value)}
+                  placeholder="gpt-4o-mini"
+                />
+              </label>
+              <p className="settings-hint">La chiave viene salvata solo sul dispositivo (localStorage). Nessun backend LUNA richiesto in modalità BYOK.</p>
+            </>
+          )}
         </section>
 
         <section className="settings-section">

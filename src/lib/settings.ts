@@ -3,6 +3,7 @@ import type { Lang } from './i18n'
 
 export type Accent = 'cyan' | 'gold' | 'violet' | 'green'
 export type UiScale = '0.9' | '1' | '1.15'
+export type AIProvider = 'local' | 'byok'
 
 export interface ChatSettings {
   systemPrompt: string
@@ -17,7 +18,13 @@ export interface ChatSettings {
   language: Lang
   ocrImages: boolean
   toolsEnabled: boolean
+  provider: AIProvider
+  byokBaseUrl: string
+  byokApiKey: string
+  byokModel: string
 }
+
+const IS_NATIVE_MOBILE = typeof window !== 'undefined' && Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.())
 
 export const DEFAULT_SETTINGS: ChatSettings = {
   systemPrompt: SYSTEM_PROMPT,
@@ -32,6 +39,10 @@ export const DEFAULT_SETTINGS: ChatSettings = {
   language: 'it',
   ocrImages: false,
   toolsEnabled: true,
+  provider: IS_NATIVE_MOBILE ? 'byok' : 'local',
+  byokBaseUrl: 'https://api.openai.com/v1',
+  byokApiKey: '',
+  byokModel: 'gpt-4o-mini',
 }
 
 const KEY = 'luna-settings'
@@ -67,6 +78,10 @@ export function loadSettings(): ChatSettings {
         : DEFAULT_SETTINGS.language),
       ocrImages: typeof parsed.ocrImages === 'boolean' ? parsed.ocrImages : false,
       toolsEnabled: typeof parsed.toolsEnabled === 'boolean' ? parsed.toolsEnabled : true,
+      provider: parsed.provider === 'byok' ? 'byok' : 'local',
+      byokBaseUrl: typeof parsed.byokBaseUrl === 'string' && parsed.byokBaseUrl.trim() ? parsed.byokBaseUrl : DEFAULT_SETTINGS.byokBaseUrl,
+      byokApiKey: typeof parsed.byokApiKey === 'string' ? parsed.byokApiKey : '',
+      byokModel: typeof parsed.byokModel === 'string' && parsed.byokModel.trim() ? parsed.byokModel : DEFAULT_SETTINGS.byokModel,
     }
   } catch {
     return DEFAULT_SETTINGS

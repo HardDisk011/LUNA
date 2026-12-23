@@ -7,12 +7,14 @@ L.U.N.A. (**Local Unified Neural Assistant**) is a local-first study assistant. 
 ## Features
 
 - **Chat with local models** — stream responses from Ollama or the built-in llama.cpp desktop engine.
+- **BYOK mode** — use your own OpenAI-compatible API key (mobile/default-friendly, no local backend required).
 - **Document context (RAG)** — attach documents and images; L.U.N.A. builds a local context index and cites retrieved sources (`[pag. N]`).
 - **Study tools** — study mode, quiz generation, flashcards, and SM-2 spaced-repetition review.
 - **Notes & global search** — save notes and search across messages, summaries, notes, and documents.
 - **Model workflows** — compare models, run benchmarks, and manage/pull models.
 - **Tools** — optional calculator/plot/web tools and answer verification.
 - **Desktop app** — Electron packaging for macOS, Windows, and Linux with a bundled Python sidecar.
+- **Mobile app (Android, WIP)** — Capacitor-based Android project with a mobile-first vertical UI and BYOK.
 - **Multilingual UI** — Italian, English, Spanish, French, German, Portuguese.
 
 ## Requirements
@@ -178,6 +180,21 @@ Tag pushes (`v*`) trigger GitHub Actions workflows that build and publish releas
 
 Release assets are attached to the corresponding GitHub Release.
 
+## Mobile (Android, WIP)
+
+The mobile app uses Capacitor with the existing React frontend. Mobile mode is designed for **BYOK** (OpenAI-compatible API), so it does not depend on the local Python/Ollama backend.
+
+```bash
+npm install
+npm run mobile:android      # build web + sync Android project
+npm run mobile:android:open # open Android Studio
+```
+
+Notes:
+- Requires Android Studio / Android SDK to build the APK/AAB.
+- Set provider to **BYOK** in Settings and enter Base URL + API key + model.
+- Native Android project is generated under `android/` (ignored by git except config).
+
 ## Project structure
 
 ```text
@@ -187,6 +204,7 @@ src/        React app (chat, RAG, study/quiz/review, notes, settings)
 public/     PWA manifest, service worker, icons
 scripts/    Sidecar/build scripts and OS installers
 assets/     App/installer icons and DMG background
+android/    Capacitor Android project (generated)
 tests/      Backend tests (pytest)
 .github/    CI and release workflows
 ```

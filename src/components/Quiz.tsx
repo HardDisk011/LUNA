@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, RotateCcw, Sparkles, Trophy, X } from 'lucide-react'
 
-import { completeOnce } from '../lib/ollama'
+import { completeAI } from '../lib/ai'
 import { parseQuiz, type QuizQuestion } from '../lib/markdown'
 import { QUIZ_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
@@ -49,7 +49,7 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
       .slice(0, 16000)
 
     try {
-      const response = await completeOnce({
+      const response = await completeAI(settings, {
         model,
         system: QUIZ_SYSTEM,
         messages: [

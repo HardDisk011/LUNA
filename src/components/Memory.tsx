@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react'
 import { Brain, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
 
-import { completeOnce } from '../lib/ollama'
+import { completeAI } from '../lib/ai'
 import type { ChatSettings } from '../lib/settings'
 import type { ChatMessage } from '../lib/types'
 import { Modal } from './Modal'
@@ -39,7 +39,7 @@ export function Memory({ messages, model, settings, summary, facts, onChange, on
       .join('\n\n')
       .slice(-14000)
     try {
-      const response = await completeOnce({
+      const response = await completeAI(settings, {
         model,
         system: `Sei L.U.N.A. Devi conservare la memoria di una conversazione.
 Rispondi SOLO con JSON valido: {"summary":"...","facts":["..."]}.

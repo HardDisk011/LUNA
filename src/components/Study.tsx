@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 
-import { completeOnce } from '../lib/ollama'
+import { completeAI } from '../lib/ai'
 import { parseFlashcards } from '../lib/markdown'
 import { STUDY_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
@@ -49,7 +49,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
       .slice(0, 16000)
 
     try {
-      const response = await completeOnce({
+      const response = await completeAI(settings, {
         model,
         system: STUDY_SYSTEM,
         messages: [

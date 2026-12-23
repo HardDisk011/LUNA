@@ -1,4 +1,4 @@
-import { completeOnce } from './ollama'
+import { completeAI } from './ai'
 import type { ChatSettings } from './settings'
 import type { SourceRef } from './types'
 
@@ -117,7 +117,7 @@ export async function critiqueAnswer(input: {
     .join('\n\n')
     .slice(0, 8000)
 
-  const response = await completeOnce({
+  const response = await completeAI(input.settings, {
     model: input.model,
     system: CRITIQUE_SYSTEM,
     messages: [

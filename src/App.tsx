@@ -18,6 +18,7 @@ import { Review } from './components/Review'
 import { Sessions } from './components/Sessions'
 import { Settings } from './components/Settings'
 import { SideRail, type RailSection } from './components/SideRail'
+import { MobileNav } from './components/MobileNav'
 import { Study } from './components/Study'
 import { Verify } from './components/Verify'
 import { runBenchmark } from './lib/benchmark'
@@ -35,10 +36,10 @@ import {
   deleteModel,
   listModels,
   pullModel,
-  streamChat,
   type OllamaModel,
   type PullProgress,
 } from './lib/ollama'
+import { streamAI } from './lib/ai'
 import { buildContextIndex, formatRetrieved, retrieve, sourceLabel, sourcePage } from './lib/rag'
 import { loadSettings, saveSettings, type ChatSettings } from './lib/settings'
 import {
@@ -83,7 +84,7 @@ function loadBenchmarks(): BenchmarkResult[] {
 }
 
 export default function App() {
-  const [showIntro, setShowIntro] = useState(true)
+  const [showIntro, setShowIntro] = useState(() => localStorage.getItem('luna-intro-seen') !== '1')
   const [online, setOnline] = useState(false)
   const [models, setModels] = useState<OllamaModel[]>([])
   const [activeModel, setActiveModel] = useState(
@@ -146,6 +147,12 @@ export default function App() {
   useEffect(() => {
     let alive = true
     const refresh = async () => {
+      if (settings.provider === 'byok') {
+        if (!alive) return
+        setOnline(Boolean(settings.byokApiKey.trim() && settings.byokBaseUrl.trim()))
+        setModels([])
+        return
+      }
       const status = await checkOllama()
       if (!alive) return
       setOnline(status)
@@ -164,7 +171,7 @@ export default function App() {
       alive = false
       window.clearInterval(id)
     }
-  }, [activeModel])
+  }, [activeModel, settings.provider, settings.byokApiKey, settings.byokBaseUrl])
 
   useEffect(() => saveSettings(settings), [settings])
   useEffect(() => localStorage.setItem('luna-model', activeModel), [activeModel])
@@ -485,7 +492,7 @@ export default function App() {
         }))
 
         let toolRuns: ToolRun[] = []
-        if (settings.toolsEnabled) {
+        if (settings.toolsEnabled && settings.provider !== 'byok') {
           try {
             toolRuns = await collectToolRuns(text, {
               model,
@@ -522,7 +529,7 @@ export default function App() {
         })
 
         const started = performance.now()
-        const result = await streamChat({
+        const chatRequest = {
           model,
           system: fullSystem,
           messages: outgoing,
@@ -533,20 +540,21 @@ export default function App() {
             keep_alive: settings.keepAlive,
           },
           signal: controller.signal,
-          onStatus: (status) => setError(status),
-          onContent: (content) => {
+          onStatus: (status: string) => setError(status),
+          onContent: (content: string) => {
             setError(null)
             setMessages((current) =>
               current.map((message) => (message.id === assistantId ? { ...message, content } : message)),
             )
           },
-          onThinking: (thinking) => {
+          onThinking: (thinking: string) => {
             setError(null)
             setMessages((current) =>
               current.map((message) => (message.id === assistantId ? { ...message, thinking } : message)),
             )
           },
-        })
+        }
+        const result = await streamAI(settings, chatRequest, model)
 
         const citationCheck = verifyCitations(result.content, sources)
         setMessages((current) =>
@@ -852,6 +860,7 @@ export default function App() {
     },
   ]
   const activeTitle = sessions.find((session) => session.id === sessionId)?.title ?? 'Nuova chat'
+  const displayModel = settings.provider === 'byok' ? (settings.byokModel || 'BYOK') : activeModel
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models])
   const recommendation = useMemo(() => recommendedModel(profile), [profile])
   const benchmarkBest = useMemo(
@@ -873,17 +882,24 @@ export default function App() {
           </div>
         </div>
 
-        <ModelPicker
-          models={models}
-          activeModel={activeModel}
-          recommendation={recommendation}
-          benchmarkBest={benchmarkBest}
-          progress={progress}
-          onSelect={selectModel}
-          onCancel={cancelDownload}
-          onOpenManager={() => setManagerOpen(true)}
-          onOpenBenchmark={() => setBenchmarkOpen(true)}
-        />
+        {settings.provider === 'byok' ? (
+          <div className="byok-pill" title={settings.byokBaseUrl}>
+            <span className="byok-pill-label">BYOK</span>
+            <strong>{settings.byokModel || 'model'}</strong>
+          </div>
+        ) : (
+          <ModelPicker
+            models={models}
+            activeModel={activeModel}
+            recommendation={recommendation}
+            benchmarkBest={benchmarkBest}
+            progress={progress}
+            onSelect={selectModel}
+            onCancel={cancelDownload}
+            onOpenManager={() => setManagerOpen(true)}
+            onOpenBenchmark={() => setBenchmarkOpen(true)}
+          />
+        )}
 
         <div className="topbar-status">
           <button type="button" className="ghost-button" onClick={() => setSessionsOpen(true)}>Sessioni</button>
@@ -914,7 +930,7 @@ export default function App() {
           files={files}
           images={images}
           models={models.map((item) => item.name)}
-          model={activeModel}
+          model={displayModel}
           settings={settings}
           streaming={streaming}
           error={error}
@@ -974,6 +990,7 @@ export default function App() {
       {showIntro && (
         <Intro
           onDone={() => {
+            localStorage.setItem('luna-intro-seen', '1')
             setShowIntro(false)
             playSound('boot')
           }}
@@ -1117,6 +1134,22 @@ export default function App() {
         />
       )}
       {paletteOpen && <CommandPalette actions={paletteActions} onClose={() => setPaletteOpen(false)} />}
+
+      <MobileNav
+        active={settingsOpen ? 'settings' : notesOpen ? 'notes' : sessionsOpen ? 'sessions' : reviewOpen ? 'review' : 'chat'}
+        dueCount={dueCount}
+        onSelect={(section) => {
+          if (section === 'chat') {
+            setSettingsOpen(false); setNotesOpen(false); setSearchOpen(false); setReviewOpen(false); setSessionsOpen(false)
+            window.setTimeout(() => document.getElementById('message-input')?.focus(), 0)
+            return
+          }
+          if (section === 'sessions') { setSessionsOpen(true); return }
+          if (section === 'settings') { setSettingsOpen(true); return }
+          if (section === 'notes') { setNotesOpen(true); return }
+          if (section === 'review') { setReviewOpen(true); return }
+        }}
+      />
 
       {toast && <div className="toast">{toast}</div>}
       </div>
