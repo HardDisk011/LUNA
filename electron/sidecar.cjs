@@ -5,6 +5,7 @@ const net = require('node:net')
 const path = require('node:path')
 
 const APP_ROOT = path.resolve(__dirname, '..')
+const BACKEND_ROOT = process.env.LUNA_BACKEND_DIR || process.resourcesPath || APP_ROOT
 
 let child = null
 let token = null
@@ -25,26 +26,54 @@ function freePort() {
   })
 }
 
+function isFile(candidate) {
+  try {
+    return fs.statSync(candidate).isFile()
+  } catch {
+    return false
+  }
+}
+
 function packagedBinary() {
-  const base = path.join(process.resourcesPath, 'backend')
   const candidates = [
-    path.join(base, 'luna-backend', 'luna-backend'),
-    path.join(base, 'luna-backend'),
-    path.join(base, 'luna-backend.exe'),
+    path.join(BACKEND_ROOT, 'luna-backend', 'luna-backend'),
+    path.join(BACKEND_ROOT, 'luna-backend', 'luna-backend.exe'),
+    path.join(BACKEND_ROOT, 'luna-backend'),
+    path.join(BACKEND_ROOT, 'luna-backend.exe'),
   ]
-  return candidates.find((candidate) => {
-    try {
-      return fs.statSync(candidate).isFile()
-    } catch {
-      return false
-    }
-  }) ?? null
+  return candidates.find(isFile) ?? null
+}
+
+function packagedPython() {
+  const candidates = process.platform === 'win32'
+    ? [path.join(BACKEND_ROOT, 'python', 'python.exe')]
+    : [
+        path.join(BACKEND_ROOT, 'python', 'bin', 'python3'),
+        path.join(BACKEND_ROOT, 'python', 'bin', 'python'),
+      ]
+  return candidates.find(isFile) ?? null
+}
+
+function backendCommand(forceDev) {
+  if (!forceDev) {
+    const binary = packagedBinary()
+    if (binary) return { command: binary, args: [], cwd: path.dirname(binary), python: false }
+    const python = packagedPython()
+    if (python) return { command: python, args: ['-m', 'backend.sidecar'], cwd: BACKEND_ROOT, python: true }
+  }
+  return null
 }
 
 function devPython() {
-  const venv = path.join(APP_ROOT, '.venv', 'bin', 'python')
-  if (fs.existsSync(venv)) return venv
-  return process.env.LUNA_PYTHON || 'python3'
+  const candidates = process.platform === 'win32'
+    ? [
+        path.join(APP_ROOT, '.venv', 'Scripts', 'python.exe'),
+        path.join(APP_ROOT, '.venv', 'Scripts', 'python'),
+      ]
+    : [path.join(APP_ROOT, '.venv', 'bin', 'python')]
+  const venv = candidates.find(isFile)
+  if (venv) return venv
+  return process.env.LUNA_PYTHON || (process.platform === 'win32' ? 'python' : 'python3')
 }
 
 function appendLog(chunk) {
@@ -98,6 +127,7 @@ async function startSidecar({ dataDir, logsDir }) {
   logStream = fs.createWriteStream(path.join(logsDir, 'backend.log'), { flags: 'a' })
   appendLog(`\n--- ${new Date().toISOString()} avvio backend ${apiBase} ---\n`)
 
+  const command = backendCommand(process.env.LUNA_FORCE_DEV === '1')
   const env = {
     ...process.env,
     LUNA_MODE: 'desktop',
@@ -109,13 +139,14 @@ async function startSidecar({ dataDir, logsDir }) {
     LUNA_CORS: process.env.LUNA_CORS || '*',
     LUNA_ENGINE: process.env.LUNA_ENGINE || 'llamacpp',
     PYTHONUNBUFFERED: '1',
-    PYTHONPATH: APP_ROOT,
+    PYTHONPATH: command?.python
+      ? [BACKEND_ROOT, path.join(BACKEND_ROOT, 'site-packages')].join(path.delimiter)
+      : APP_ROOT,
   }
 
-  const binary = process.env.LUNA_FORCE_DEV === '1' ? null : packagedBinary()
-  if (binary) {
-    child = spawn(binary, [], {
-      cwd: path.dirname(binary),
+  if (command) {
+    child = spawn(command.command, command.args, {
+      cwd: command.cwd,
       env,
       detached: process.platform !== 'win32',
       stdio: ['ignore', 'pipe', 'pipe'],

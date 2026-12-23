@@ -37,6 +37,42 @@ Il DMG generato è `release/LUNA-2.0.0-arm64.dmg`; l'icona dell'app e lo sfondo 
 
 L'app desktop usa il backend locale come sidecar e può scaricare runtime/modelli llama.cpp da Impostazioni motore.
 
+## App Windows (Electron + motore locale)
+
+```bash
+npm run desktop:win
+```
+
+Lo script scarica un runtime Python Windows x64, installa le dipendenze backend per Windows, compila il frontend e genera l'installer NSIS. L'installer è in `release/LUNA-2.0.0-x64.exe`; l'icona Windows è `assets/icon.ico`.
+
+Il runtime llama.cpp per Windows viene scaricato dall'app al primo avvio del motore locale. Se serve una GPU diversa dal build CPU predefinito, imposta `LUNA_LLAMA_SERVER` o `LUNA_GPU_LAYERS`.
+
+## App Linux (Electron + motore locale)
+
+Installer (consigliato, funziona su ogni distro x64/arm64):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-linux.sh | bash
+```
+
+Opzioni utili:
+
+- `--version X.Y.Z` installa una versione specifica
+- `--system` installazione globale in `/opt/luna` (richiede sudo)
+- `--deb` usa il pacchetto `.deb` su sistemi apt (x64)
+- `--uninstall` rimuove LUNA
+
+L'installer scarica l'AppImage dalla release GitHub e crea il comando `luna` + voce desktop. Su sistemi senza FUSE, installa `fuse`/`fuse3` oppure usa `--deb`.
+
+Build locale:
+
+```bash
+npm run desktop:linux        # x64 (AppImage + deb)
+npm run desktop:linux:arm64  # arm64 (AppImage + deb)
+```
+
+Artefatti: `release/LUNA-<version>-linux-<arch>.AppImage` e `.deb`.
+
 `run.sh`:
 - avvia Ollama se non è già attivo;
 - scarica il modello predefinito (`qwen3.5:9b`) se manca;
@@ -86,8 +122,8 @@ npm run test:backend
 
 - `backend/` — API FastAPI che inoltra le richieste a Ollama e serve `dist/`.
 - `electron/` — shell desktop Electron e avvio del backend come sidecar.
-- `assets/` — icona `.icns`, PNG e sfondo del DMG.
-- `scripts/` — build del sidecar Python con PyInstaller.
+- `assets/` — icone `.icns`/`.ico`, PNG e sfondo del DMG.
+- `scripts/` — build del sidecar Python con PyInstaller e del runtime Windows.
 - `src/` — app React (chat, RAG locale, studio/quiz, benchmark).
 - `public/` — manifest PWA, service worker e icone.
 - `run.sh` — avvio locale end-to-end.

@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 .venv/
 .venv-sidecar/
+.venv-sidecar-win/
 node_modules/
 dist/
 build/

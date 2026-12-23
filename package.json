@@ -15,10 +15,15 @@
     "serve": "python3 -m uvicorn backend.main:app --host 127.0.0.1 --port 8000",
     "sidecar": "python3 -m backend.sidecar",
     "sidecar:build": "bash scripts/build-sidecar.sh",
+    "sidecar:build:win": "python3 scripts/build-win-backend.py || python scripts/build-win-backend.py",
+    "sidecar:build:linux": "bash scripts/build-sidecar.sh",
     "desktop:dev": "concurrently -k -s first \"npm:dev\" \"wait-on http://127.0.0.1:5173 && electron .\"",
     "desktop:dev:dist": "npm run build && LUNA_LOAD_DIST=1 electron .",
     "desktop:app": "npm run build && electron-builder --mac --arm64 --dir",
     "desktop:dmg": "npm run build && npm run sidecar:build && electron-builder --mac --arm64",
+    "desktop:win": "npm run build && npm run sidecar:build:win && electron-builder --win --x64",
+    "desktop:linux": "npm run build && npm run sidecar:build:linux && electron-builder --linux --x64",
+    "desktop:linux:arm64": "npm run build && npm run sidecar:build:linux && electron-builder --linux --arm64",
     "desktop:dist": "npm run desktop:dmg",
     "lint": "tsc --noEmit",
     "test": "vitest run",
@@ -47,15 +52,6 @@
       "electron/**/*",
       "package.json"
     ],
-    "extraResources": [
-      {
-        "from": "dist/backend/luna-backend",
-        "to": "backend/luna-backend",
-        "filter": [
-          "**/*"
-        ]
-      }
-    ],
     "mac": {
       "category": "public.app-category.education",
       "target": [
@@ -63,7 +59,64 @@
       ],
       "icon": "assets/icon.icns",
       "hardenedRuntime": false,
-      "identity": null
+      "identity": null,
+      "extraResources": [
+        {
+          "from": "dist/backend/luna-backend",
+          "to": "backend/luna-backend",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "win": {
+      "artifactName": "LUNA-${version}-x64.${ext}",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico",
+      "extraResources": [
+        {
+          "from": "dist/backend-win",
+          "to": "backend",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "linux": {
+      "category": "Education",
+      "executableName": "luna",
+      "artifactName": "LUNA-${version}-linux-${arch}.${ext}",
+      "icon": "assets/icon.png",
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "extraResources": [
+        {
+          "from": "dist/backend/luna-backend",
+          "to": "backend/luna-backend",
+          "filter": [
+            "**/*"
+          ]
+        }
+      ]
     },
     "dmg": {
       "format": "UDBZ",

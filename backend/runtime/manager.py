@@ -483,6 +483,7 @@ class EngineManager:
         context = min(spec.context, recommended_context(spec))
         log_path = logs_dir() / f"llama-{kind}.log"
         log_handle = log_path.open("ab")
+        gpu_layers = os.environ.get("LUNA_GPU_LAYERS", "0" if os.name == "nt" else "999")
         args = [
             str(binary),
             "-m",
@@ -494,7 +495,7 @@ class EngineManager:
             "--ctx-size",
             str(context),
             "--n-gpu-layers",
-            "999",
+            gpu_layers,
             "--jinja",
             "--no-webui",
             "--alias",
