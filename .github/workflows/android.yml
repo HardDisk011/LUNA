@@ -45,22 +45,21 @@ jobs:
         run: |
           if [ ! -d android ]; then npx cap add android; else npx cap sync android; fi
 
-      - name: Install stable debug signing key
-        run: |
-          mkdir -p "$HOME/.android"
-          cp android-keystore/debug.keystore "$HOME/.android/debug.keystore"
-          chmod 600 "$HOME/.android/debug.keystore"
-
-      - name: Set version code and name
+      - name: Configure signing and version
         run: |
           node -e '
             const fs = require("fs")
+            const path = require("path")
             const version = require("./package.json").version
             const code = version.split(".").map((n, i) => i === 0 ? Number(n) : Number(n).toString().padStart(2, "0")).join("")
             const file = "android/app/build.gradle"
             let text = fs.readFileSync(file, "utf8")
             text = text.replace(/versionCode \d+/, "versionCode " + code)
             text = text.replace(/versionName "[^"]*"/, "versionName \"" + version + "\"")
+            const store = path.resolve("android-keystore/debug.keystore")
+            const signing = "signingConfigs {\n        debug {\n            storeFile file(\"" + store + "\")\n            storePassword \"android\"\n            keyAlias \"androiddebugkey\"\n            keyPassword \"android\"\n        }\n    }\n"
+            text = text.replace("buildTypes {", signing + "    buildTypes {")
+            text = text.replace("buildTypes {\n        release {", "buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }\n        release {")
             fs.writeFileSync(file, text)
           '
 

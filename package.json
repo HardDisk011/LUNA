@@ -1,7 +1,7 @@
 {
   "name": "luna",
   "private": true,
-  "version": "2.1.3",
+  "version": "2.1.4",
   "description": "Assistente di studio locale con frontend React e backend Python",
   "author": {
     "name": "HardDisk011",
