@@ -19,13 +19,13 @@ export function Modal({ title, subtitle, onClose, wide = false, children }: Moda
   }, [onClose])
 
   return (
-    <div className="modal-backdrop" onMouseDown={onClose}>
+    <div className="modal-backdrop" onPointerDown={onClose}>
       <div
         className={`modal-card${wide ? ' modal-card--wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        onMouseDown={(event) => event.stopPropagation()}
+        onPointerDown={(event) => event.stopPropagation()}
       >
         <header className="modal-header">
           <div>

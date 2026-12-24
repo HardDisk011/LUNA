@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 
 import { PERSONA_PRESETS } from '../lib/persona'
+import { isNativeMobile } from '../lib/platform'
 import type { PromptPreset } from '../lib/presets'
 import { DEFAULT_SETTINGS, type Accent, type ChatSettings, type UiScale } from '../lib/settings'
 import { LANG_LABELS, useI18n, type Lang } from '../lib/i18n'
@@ -183,13 +184,21 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
           </label>
 
           <h3 className="settings-subhead">Provider AI</h3>
-          <label className="field-label">
-            Modalità
-            <select value={settings.provider} onChange={(event) => update('provider', event.target.value === 'byok' ? 'byok' : 'local')}>
-              <option value="local">Locale (Ollama / motore desktop)</option>
-              <option value="byok">BYOK (API key personale)</option>
-            </select>
-          </label>
+          {isNativeMobile() ? (
+            <p className="settings-hint">
+              Su Android L.U.N.A. usa esclusivamente la modalità BYOK: inserisci un endpoint
+              OpenAI-compatible (anche http:// su una LAN locale, ad esempio Ollama o llama.cpp
+              sul tuo computer) e la relativa chiave.
+            </p>
+          ) : (
+            <label className="field-label">
+              Modalità
+              <select value={settings.provider} onChange={(event) => update('provider', event.target.value === 'byok' ? 'byok' : 'local')}>
+                <option value="local">Locale (Ollama / motore desktop)</option>
+                <option value="byok">BYOK (API key personale)</option>
+              </select>
+            </label>
+          )}
           {settings.provider === 'byok' && (
             <>
               <label className="field-label">

@@ -45,8 +45,8 @@ export function CommandPalette({ actions, onClose }: CommandPaletteProps) {
   }
 
   return (
-    <div className="palette-backdrop" onMouseDown={onClose}>
-      <div className="palette" role="dialog" aria-modal="true" onMouseDown={(event) => event.stopPropagation()}>
+    <div className="palette-backdrop" onPointerDown={onClose}>
+      <div className="palette" role="dialog" aria-modal="true" onPointerDown={(event) => event.stopPropagation()}>
         <div className="palette-input">
           <Command size={16} />
           <input

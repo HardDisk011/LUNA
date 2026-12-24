@@ -14,7 +14,7 @@ L.U.N.A. (**Local Unified Neural Assistant**) is a local-first study assistant. 
 - **Model workflows** — compare models, run benchmarks, and manage/pull models.
 - **Tools** — optional calculator/plot/web tools and answer verification.
 - **Desktop app** — Electron packaging for macOS, Windows, and Linux with a bundled Python sidecar.
-- **Mobile app (Android, WIP)** — Capacitor-based Android project with a mobile-first vertical UI and BYOK.
+- **Mobile app (Android)** — Capacitor-based Android app with a mobile-first UI, bottom navigation, native back-button handling, document/OCR attachments, and BYOK.
 - **Multilingual UI** — Italian, English, Spanish, French, German, Portuguese.
 
 ## Requirements
@@ -180,20 +180,25 @@ Tag pushes (`v*`) trigger GitHub Actions workflows that build and publish releas
 
 Release assets are attached to the corresponding GitHub Release.
 
-## Mobile (Android, WIP)
+## Mobile (Android)
 
-The mobile app uses Capacitor with the existing React frontend. Mobile mode is designed for **BYOK** (OpenAI-compatible API), so it does not depend on the local Python/Ollama backend.
+The Android app uses Capacitor with the existing React frontend. It runs in **BYOK** mode (OpenAI-compatible API), so it does not depend on the local Python/Ollama backend. Chats, notes, flashcards, and settings are stored on the device; exports use the Android share sheet.
 
 ```bash
 npm install
-npm run mobile:android      # build web + sync Android project
-npm run mobile:android:open # open Android Studio
+npm run mobile:android       # build web + create/sync + configure Android project
+npm run mobile:android:apk   # same, then build a debug APK with Gradle
+npm run mobile:android:open  # open Android Studio
 ```
 
+The generated APK is at `android/app/build/outputs/apk/debug/app-debug.apk`. CI builds the APK on every push/PR to `main` and attaches it to GitHub Releases on version tags.
+
 Notes:
-- Requires Android Studio / Android SDK to build the APK/AAB.
-- Set provider to **BYOK** in Settings and enter Base URL + API key + model.
-- Native Android project is generated under `android/` (ignored by git except config).
+- Requires Android Studio / Android SDK (platform 35, build-tools 35.0.0) to build locally.
+- In **Settings → Provider AI**, enter Base URL, API key, and model (e.g. `https://api.openai.com/v1`, `gpt-4o-mini`). Plain `http://` endpoints on a local network are also supported for self-hosted runtimes such as Ollama or llama.cpp.
+- The Android grid/menu button in the top bar opens the command palette (search, compare, inspector, study tools, memory, etc.); the system Back button closes overlays before exiting.
+- The native Android project is generated under `android/` (gitignored). `scripts/configure-android.mjs` applies the LUNA launcher icon/splash, dark system bars, SDK versions, version code/name, cleartext BYOK network config, and signing config after every sync.
+- For signed Play Store releases, configure the repository secrets `LUNA_ANDROID_KEYSTORE_BASE64`, `LUNA_ANDROID_STORE_PASSWORD`, `LUNA_ANDROID_KEY_ALIAS`, and `LUNA_ANDROID_KEY_PASSWORD`; the Android workflow will then build a signed APK and AAB on tags. Without these secrets, tags publish an APK signed with the stable debug keystore in `android-keystore/`.
 
 ## Project structure
 

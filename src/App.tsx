@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { HelpCircle, Volume2, VolumeX } from 'lucide-react'
+import { App as CapacitorApp } from '@capacitor/app'
+import { HelpCircle, LayoutGrid, Volume2, VolumeX } from 'lucide-react'
 
 import { Artifacts } from './components/Artifacts'
 import { Benchmark } from './components/Benchmark'
@@ -57,6 +58,7 @@ import {
   type ChatSession,
 } from './lib/sessions'
 import { loadPresets, presetCommands, savePresets, type PromptPreset } from './lib/presets'
+import { isNativeMobile } from './lib/platform'
 import { playSound } from './lib/sound'
 import { speak, stopSpeaking } from './lib/speech'
 import { addCards, dueCards, loadCards, saveCards, type SRSCard } from './lib/srs'
@@ -148,8 +150,8 @@ export default function App() {
   useEffect(() => {
     let alive = true
     const refresh = async () => {
+      if (!alive || document.visibilityState === 'hidden') return
       if (settings.provider === 'byok') {
-        if (!alive) return
         setOnline(Boolean(settings.byokApiKey.trim() && settings.byokBaseUrl.trim()))
         setModels([])
         return
@@ -168,9 +170,11 @@ export default function App() {
     }
     void refresh()
     const id = window.setInterval(() => void refresh(), 15000)
+    document.addEventListener('visibilitychange', refresh)
     return () => {
       alive = false
       window.clearInterval(id)
+      document.removeEventListener('visibilitychange', refresh)
     }
   }, [activeModel, settings.provider, settings.byokApiKey, settings.byokBaseUrl])
 
@@ -295,6 +299,72 @@ export default function App() {
     setToast(message)
     window.setTimeout(() => setToast(null), 2800)
   }, [])
+
+  const closeAllOverlays = useCallback(() => {
+    setSettingsOpen(false)
+    setSessionsOpen(false)
+    setCompareOpen(false)
+    setMemoryOpen(false)
+    setStudyOpen(false)
+    setQuizOpen(false)
+    setOpenQuestionsOpen(false)
+    setInspectorOpen(false)
+    setBenchmarkOpen(false)
+    setManagerOpen(false)
+    setReviewOpen(false)
+    setNotesOpen(false)
+    setSearchOpen(false)
+    setPaletteOpen(false)
+    setArtifacts(null)
+    setVerifyMessage(null)
+  }, [])
+
+  const hasOverlay =
+    settingsOpen || sessionsOpen || compareOpen || memoryOpen || studyOpen || quizOpen ||
+    openQuestionsOpen || inspectorOpen || benchmarkOpen || managerOpen || reviewOpen ||
+    notesOpen || searchOpen || paletteOpen || Boolean(artifacts) || Boolean(verifyMessage)
+
+  useEffect(() => {
+    if (!isNativeMobile()) return
+    let lastBack = 0
+    let listener: { remove: () => Promise<void> } | undefined
+    void CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+      if (paletteOpen) setPaletteOpen(false)
+      else if (artifacts) setArtifacts(null)
+      else if (verifyMessage) setVerifyMessage(null)
+      else if (settingsOpen) setSettingsOpen(false)
+      else if (sessionsOpen) setSessionsOpen(false)
+      else if (notesOpen) setNotesOpen(false)
+      else if (reviewOpen) setReviewOpen(false)
+      else if (searchOpen) setSearchOpen(false)
+      else if (compareOpen) setCompareOpen(false)
+      else if (benchmarkOpen) setBenchmarkOpen(false)
+      else if (managerOpen) setManagerOpen(false)
+      else if (memoryOpen) setMemoryOpen(false)
+      else if (inspectorOpen) setInspectorOpen(false)
+      else if (studyOpen) setStudyOpen(false)
+      else if (quizOpen) setQuizOpen(false)
+      else if (openQuestionsOpen) setOpenQuestionsOpen(false)
+      else if (canGoBack) window.history.back()
+      else if (!showIntro) {
+        const now = Date.now()
+        if (now - lastBack < 2000) void CapacitorApp.exitApp()
+        else {
+          lastBack = now
+          notify('Premi ancora per uscire')
+        }
+      }
+    }).then((handle) => {
+      listener = handle
+    })
+    return () => {
+      void listener?.remove()
+    }
+  }, [
+    artifacts, benchmarkOpen, compareOpen, inspectorOpen, managerOpen, memoryOpen,
+    notesOpen, notify, openQuestionsOpen, paletteOpen, quizOpen, reviewOpen,
+    searchOpen, sessionsOpen, settingsOpen, showIntro, studyOpen, verifyMessage,
+  ])
 
   const resetWorkspace = useCallback(() => {
     streamAbort.current?.abort()
@@ -620,7 +690,7 @@ export default function App() {
     stop()
     setMessages(messages.slice(0, index))
     setDraft(message.content)
-    document.getElementById('message-input')?.focus()
+    if (!isNativeMobile()) document.getElementById('message-input')?.focus()
   }
 
   const regenerate = () => {
@@ -670,8 +740,12 @@ export default function App() {
     let next = image
     if (settings.ocrImages) {
       notify(`OCR di ${image.name}…`)
-      const text = await ocrDataUrl(`data:image/jpeg;base64,${image.base64}`)
-      if (text) next = { ...image, text: text.slice(0, 6000) }
+      try {
+        const text = await ocrDataUrl(`data:image/jpeg;base64,${image.base64}`)
+        if (text) next = { ...image, text: text.slice(0, 6000) }
+      } catch {
+        notify(`OCR non disponibile per ${image.name}`)
+      }
     }
     setImages((current) => [...current.filter((item) => item.name !== image.name), next])
     notify(next.text ? `Immagine ${image.name} allegata (testo estratto)` : `Immagine ${image.name} allegata`)
@@ -830,7 +904,9 @@ export default function App() {
       id: 'focus',
       label: i18n.t('palette.focusInput'),
       keywords: 'messaggio input focus',
-      run: () => document.getElementById('message-input')?.focus(),
+      run: () => {
+        if (!isNativeMobile()) document.getElementById('message-input')?.focus()
+      },
     },
     { id: 'new', label: i18n.t('palette.newSession'), keywords: 'nuova sessione', run: newSession },
     { id: 'sessions', label: i18n.t('palette.openSessions'), run: () => setSessionsOpen(true) },
@@ -839,10 +915,15 @@ export default function App() {
     { id: 'notes', label: i18n.t('palette.openNotes'), run: () => setNotesOpen(true) },
     { id: 'search', label: i18n.t('palette.openSearch'), run: () => setSearchOpen(true) },
     { id: 'compare', label: i18n.t('palette.openCompare'), run: () => setCompareOpen(true) },
+    { id: 'benchmark', label: i18n.t('rail.benchmark'), run: () => setBenchmarkOpen(true) },
+    { id: 'models', label: i18n.t('rail.models'), run: () => setManagerOpen(true) },
+    { id: 'memory', label: i18n.t('chat.memory'), run: () => setMemoryOpen(true) },
+    { id: 'inspector', label: i18n.t('chat.inspector'), run: () => setInspectorOpen(true) },
     ...(files.length
       ? [
           { id: 'study', label: i18n.t('palette.openStudy'), run: () => setStudyOpen(true) },
           { id: 'quiz', label: i18n.t('palette.openQuiz'), run: () => setQuizOpen(true) },
+          { id: 'open', label: i18n.t('chat.open'), run: () => setOpenQuestionsOpen(true) },
         ]
       : []),
     {
@@ -906,6 +987,9 @@ export default function App() {
           <span className={`status-dot ${online ? 'status-dot--live' : ''}`} />
           <span className="muted topbar-online">{online ? 'ONLINE' : 'OFFLINE'}</span>
           <button type="button" className="ghost-button topbar-hide-mobile" onClick={() => setShowIntro(true)}>Intro</button>
+          <button type="button" className="icon-button mobile-only" title="Comandi" aria-label="Comandi" onClick={() => setPaletteOpen(true)}>
+            <LayoutGrid size={16} />
+          </button>
           <button type="button" className="icon-button mobile-only" title="Intro" aria-label="Intro" onClick={() => setShowIntro(true)}>
             <HelpCircle size={16} />
           </button>
@@ -970,6 +1054,7 @@ export default function App() {
           onStop={stop}
           onFile={(file) => void addFile(file)}
           onImage={(image) => void addImage(image)}
+          onImageError={(message) => setError(message)}
           onRemoveFile={(name) => setFiles((current) => current.filter((file) => file.name !== name))}
           onRemoveImage={(name) => setImages((current) => current.filter((image) => image.name !== name))}
           onEdit={editMessage}
@@ -1147,18 +1232,19 @@ export default function App() {
       {paletteOpen && <CommandPalette actions={paletteActions} onClose={() => setPaletteOpen(false)} />}
 
       <MobileNav
-        active={settingsOpen ? 'settings' : notesOpen ? 'notes' : sessionsOpen ? 'sessions' : reviewOpen ? 'review' : 'chat'}
+        active={hasOverlay ? undefined : 'chat'}
         dueCount={dueCount}
         onSelect={(section) => {
           if (section === 'chat') {
-            setSettingsOpen(false); setNotesOpen(false); setSearchOpen(false); setReviewOpen(false); setSessionsOpen(false)
-            window.setTimeout(() => document.getElementById('message-input')?.focus(), 0)
+            closeAllOverlays()
+            if (!isNativeMobile()) window.setTimeout(() => document.getElementById('message-input')?.focus(), 0)
             return
           }
-          if (section === 'sessions') { setSessionsOpen(true); return }
-          if (section === 'settings') { setSettingsOpen(true); return }
-          if (section === 'notes') { setNotesOpen(true); return }
-          if (section === 'review') { setReviewOpen(true); return }
+          closeAllOverlays()
+          if (section === 'sessions') setSessionsOpen(true)
+          if (section === 'settings') setSettingsOpen(true)
+          if (section === 'notes') setNotesOpen(true)
+          if (section === 'review') setReviewOpen(true)
         }}
       />
 

@@ -1,3 +1,4 @@
+import { downloadText } from './export'
 import type { BenchmarkResult, ChatMessage } from './types'
 
 const escapeCsv = (value: string | number) => `"${String(value).replace(/"/g, '""')}"`
@@ -54,10 +55,5 @@ export function downloadMetrics(
     extension = 'csv'
   }
 
-  const url = URL.createObjectURL(new Blob([content], { type: `${mime};charset=utf-8` }))
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = `luna-metriche-${new Date().toISOString().slice(0, 10)}.${extension}`
-  anchor.click()
-  URL.revokeObjectURL(url)
+  void downloadText(content, `luna-metriche-${new Date().toISOString().slice(0, 10)}.${extension}`, mime)
 }

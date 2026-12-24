@@ -3,6 +3,7 @@ import { Check, Copy, X } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
+import { copyText } from '../lib/clipboard'
 import type { Artifact, ContextFile } from '../lib/types'
 import { MermaidBlock } from './Markdown'
 import { PdfViewer } from './PdfViewer'
@@ -23,7 +24,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
   if (!artifact) return null
 
   const copy = async () => {
-    await navigator.clipboard.writeText(artifact.content)
+    await copyText(artifact.content)
     setCopied(true)
     window.setTimeout(() => setCopied(false), 1400)
   }

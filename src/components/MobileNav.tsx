@@ -5,7 +5,7 @@ import { useI18n } from '../lib/i18n'
 export type MobileSection = 'chat' | 'sessions' | 'review' | 'notes' | 'settings'
 
 interface MobileNavProps {
-  active: MobileSection
+  active?: MobileSection
   dueCount: number
   onSelect: (section: MobileSection) => void
 }

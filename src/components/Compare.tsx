@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Columns3, Copy, MessageSquarePlus, Square } from 'lucide-react'
 
+import { copyText } from '../lib/clipboard'
 import { formatRetrieved, retrieve, type ContextIndex } from '../lib/rag'
 import { type OllamaModel } from '../lib/ollama'
 import { streamAI } from '../lib/ai'
@@ -127,7 +128,7 @@ export function Compare({
   }
 
   const copy = async (content: string, position: number) => {
-    await navigator.clipboard.writeText(content)
+    await copyText(content)
     setCopied(position)
     window.setTimeout(() => setCopied(null), 1200)
   }

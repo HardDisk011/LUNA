@@ -14,6 +14,8 @@ permissions:
 jobs:
   build-android:
     runs-on: ubuntu-latest
+    env:
+      LUNA_ANDROID_KEYSTORE_BASE64: ${{ secrets.LUNA_ANDROID_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -41,41 +43,45 @@ jobs:
       - name: Build web
         run: npm run build
 
-      - name: Add/Sync Capacitor Android
-        run: |
-          if [ ! -d android ]; then npx cap add android; else npx cap sync android; fi
-
-      - name: Configure signing and version
-        run: |
-          node -e '
-            const fs = require("fs")
-            const path = require("path")
-            const version = require("./package.json").version
-            const code = version.split(".").map((n, i) => i === 0 ? Number(n) : Number(n).toString().padStart(2, "0")).join("")
-            const file = "android/app/build.gradle"
-            let text = fs.readFileSync(file, "utf8")
-            text = text.replace(/versionCode \d+/, "versionCode " + code)
-            text = text.replace(/versionName "[^"]*"/, "versionName \"" + version + "\"")
-            const store = path.resolve("android-keystore/debug.keystore")
-            const signing = "signingConfigs {\n        debug {\n            storeFile file(\"" + store + "\")\n            storePassword \"android\"\n            keyAlias \"androiddebugkey\"\n            keyPassword \"android\"\n        }\n    }\n"
-            text = text.replace("buildTypes {", signing + "    buildTypes {")
-            text = text.replace("buildTypes {\n        release {", "buildTypes {\n        debug {\n            signingConfig signingConfigs.debug\n        }\n        release {")
-            fs.writeFileSync(file, text)
-          '
+      - name: Configure Capacitor Android project
+        run: node scripts/configure-android.mjs
 
       - name: Build debug APK
-        working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: ./gradlew -p android assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: luna-android-debug
           path: android/app/build/outputs/apk/debug/*.apk
 
-      - name: Upload release APK
+      - name: Configure release signing (tags with signing secrets)
+        if: startsWith(github.ref, 'refs/tags/') && env.LUNA_ANDROID_KEYSTORE_BASE64 != ''
+        env:
+          LUNA_ANDROID_KEYSTORE: ${{ runner.temp }}/luna-release.jks
+          LUNA_ANDROID_STORE_PASSWORD: ${{ secrets.LUNA_ANDROID_STORE_PASSWORD }}
+          LUNA_ANDROID_KEY_ALIAS: ${{ secrets.LUNA_ANDROID_KEY_ALIAS }}
+          LUNA_ANDROID_KEY_PASSWORD: ${{ secrets.LUNA_ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$LUNA_ANDROID_KEYSTORE_BASE64" | base64 --decode > "$LUNA_ANDROID_KEYSTORE"
+          node scripts/configure-android.mjs
+          ./gradlew -p android assembleRelease bundleRelease --no-daemon
+
+      - name: Upload signed release artifacts
+        if: startsWith(github.ref, 'refs/tags/') && env.LUNA_ANDROID_KEYSTORE_BASE64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-android-release
+          path: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+
+      - name: Publish to GitHub Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:
           fail_on_unmatched_files: false
-          files: android/app/build/outputs/apk/debug/*.apk
+          files: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/bundle/release/*.aab
+            android/app/build/outputs/apk/debug/*.apk

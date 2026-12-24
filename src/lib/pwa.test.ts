@@ -15,4 +15,10 @@ describe('pwa assets', () => {
     expect(sw).toContain("const CACHE = 'luna-shell-v3'")
     expect(sw).toContain("url.pathname.startsWith('/api/')")
   })
+
+  it('does not register the service worker on native Capacitor builds', () => {
+    const main = readFileSync(resolve(root, 'src/main.tsx'), 'utf8')
+    expect(main).toContain('!native')
+    expect(main).toContain('isNativeMobile()')
+  })
 })

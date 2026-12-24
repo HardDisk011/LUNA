@@ -11,8 +11,9 @@ function normalizeBase(url: string): string {
   return url.trim().replace(/\/+$/, '')
 }
 
-function headers(config: ByokConfig): HeadersInit {
+function headers(config: ByokConfig, streaming = false): HeadersInit {
   const h: Record<string, string> = { 'Content-Type': 'application/json' }
+  if (streaming) h.Accept = 'text/event-stream'
   if (config.apiKey.trim()) h.Authorization = `Bearer ${config.apiKey.trim()}`
   return h
 }
@@ -68,7 +69,7 @@ export async function streamByok(config: ByokConfig, request: ChatRequest): Prom
   try {
     response = await fetch(url, {
       method: 'POST',
-      headers: headers(config),
+      headers: headers(config, true),
       body: JSON.stringify(body),
       signal: request.signal,
     })

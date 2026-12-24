@@ -1,4 +1,5 @@
 import { SYSTEM_PROMPT } from './persona'
+import { isNativeMobile } from './platform'
 import type { Lang } from './i18n'
 
 export type Accent = 'cyan' | 'gold' | 'violet' | 'green'
@@ -24,12 +25,10 @@ export interface ChatSettings {
   byokModel: string
 }
 
-const IS_NATIVE_MOBILE = typeof window !== 'undefined' && Boolean((window as Window & { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.())
-
 export const DEFAULT_SETTINGS: ChatSettings = {
   systemPrompt: SYSTEM_PROMPT,
   temperature: 0.7,
-  numCtx: 8192,
+  numCtx: isNativeMobile() ? 4096 : 8192,
   keepAlive: '30m',
   accent: 'cyan',
   uiScale: '1',
@@ -39,7 +38,7 @@ export const DEFAULT_SETTINGS: ChatSettings = {
   language: 'it',
   ocrImages: false,
   toolsEnabled: true,
-  provider: IS_NATIVE_MOBILE ? 'byok' : 'local',
+  provider: isNativeMobile() ? 'byok' : 'local',
   byokBaseUrl: 'https://api.openai.com/v1',
   byokApiKey: '',
   byokModel: 'gpt-4o-mini',
@@ -78,7 +77,9 @@ export function loadSettings(): ChatSettings {
         : DEFAULT_SETTINGS.language),
       ocrImages: typeof parsed.ocrImages === 'boolean' ? parsed.ocrImages : false,
       toolsEnabled: typeof parsed.toolsEnabled === 'boolean' ? parsed.toolsEnabled : true,
-      provider: parsed.provider === 'byok' ? 'byok' : 'local',
+      // Native builds have no bundled Ollama/Python runtime; always use BYOK
+      // even when migrating settings from the web/desktop app.
+      provider: isNativeMobile() ? 'byok' : parsed.provider === 'byok' ? 'byok' : 'local',
       byokBaseUrl: typeof parsed.byokBaseUrl === 'string' && parsed.byokBaseUrl.trim() ? parsed.byokBaseUrl : DEFAULT_SETTINGS.byokBaseUrl,
       byokApiKey: typeof parsed.byokApiKey === 'string' ? parsed.byokApiKey : '',
       byokModel: typeof parsed.byokModel === 'string' && parsed.byokModel.trim() ? parsed.byokModel : DEFAULT_SETTINGS.byokModel,

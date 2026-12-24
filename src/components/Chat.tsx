@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react'
 
+import { copyText } from '../lib/clipboard'
 import type { SlashCommand } from '../lib/commands'
 import { extractImage } from '../lib/files'
 import type { ChatSettings } from '../lib/settings'
@@ -56,6 +57,7 @@ interface ChatProps {
   onStop: () => void
   onFile: (file: File) => void
   onImage: (image: ContextImage) => void
+  onImageError?: (message: string) => void
   onRemoveFile: (name: string) => void
   onRemoveImage: (name: string) => void
   onEdit: (message: ChatMessage) => void
@@ -106,6 +108,7 @@ export function Chat({
   onStop,
   onFile,
   onImage,
+  onImageError,
   onRemoveFile,
   onRemoveImage,
   onEdit,
@@ -220,7 +223,7 @@ export function Chat({
   }
 
   const copy = async (message: ChatMessage) => {
-    await navigator.clipboard.writeText(message.content)
+    await copyText(message.content)
     setCopiedId(message.id)
     window.setTimeout(() => setCopiedId(null), 1200)
   }
@@ -550,7 +553,9 @@ export function Chat({
               if (!file) return
               void extractImage(file)
                 .then((data) => onImage({ name: data.name, base64: data.base64 }))
-                .catch(() => undefined)
+                .catch((caught: Error) =>
+                  onImageError?.(caught.message || "Impossibile leggere l'immagine."),
+                )
               event.target.value = ''
             }}
           />
