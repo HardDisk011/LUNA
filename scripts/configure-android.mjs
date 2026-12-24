@@ -76,6 +76,8 @@ function ensureProject() {
   } else {
     run('npx', ['cap', 'sync', 'android'])
   }
+  const gradlew = path.join(androidDir, 'gradlew')
+  if (fs.existsSync(gradlew)) fs.chmodSync(gradlew, 0o755)
   if (!fs.existsSync(path.join(appDir, 'src', 'main', 'assets', 'public', 'index.html'))) {
     throw new Error('Web assets missing. Run `npm run build` before configuring Android.')
   }

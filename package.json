@@ -31,7 +31,7 @@
     "mobile:sync": "npm run build && npx cap sync",
     "mobile:android": "npm run build && node scripts/configure-android.mjs",
     "mobile:android:configure": "node scripts/configure-android.mjs",
-    "mobile:android:apk": "npm run mobile:android && ./gradlew -p android assembleDebug",
+    "mobile:android:apk": "npm run mobile:android && cd android && chmod +x gradlew && ./gradlew assembleDebug",
     "mobile:android:open": "npx cap open android",
     "lint": "tsc --noEmit",
     "test": "vitest run",
