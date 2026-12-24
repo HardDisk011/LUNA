@@ -45,6 +45,25 @@ jobs:
         run: |
           if [ ! -d android ]; then npx cap add android; else npx cap sync android; fi
 
+      - name: Install stable debug signing key
+        run: |
+          mkdir -p "$HOME/.android"
+          cp android-keystore/debug.keystore "$HOME/.android/debug.keystore"
+          chmod 600 "$HOME/.android/debug.keystore"
+
+      - name: Set version code and name
+        run: |
+          node -e '
+            const fs = require("fs")
+            const version = require("./package.json").version
+            const code = version.split(".").map((n, i) => i === 0 ? Number(n) : Number(n).toString().padStart(2, "0")).join("")
+            const file = "android/app/build.gradle"
+            let text = fs.readFileSync(file, "utf8")
+            text = text.replace(/versionCode \d+/, "versionCode " + code)
+            text = text.replace(/versionName "[^"]*"/, "versionName \"" + version + "\"")
+            fs.writeFileSync(file, text)
+          '
+
       - name: Build debug APK
         working-directory: android
         run: chmod +x gradlew && ./gradlew assembleDebug
