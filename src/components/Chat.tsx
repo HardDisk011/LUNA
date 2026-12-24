@@ -574,14 +574,14 @@ export function Chat({
             )}
             <button
               type="button"
-              className={`icon-button${speakEnabled ? ' icon-button--live' : ''}`}
+              className={`icon-button mobile-hide${speakEnabled ? ' icon-button--live' : ''}`}
               aria-label="Risposte vocali"
               title="Risposte vocali"
               onClick={onSpeakToggle}
             >
               {speakEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
-            <button type="button" className="icon-button" title="Cancella chat" onClick={onClear}>
+            <button type="button" className="icon-button mobile-hide" title="Cancella chat" onClick={onClear}>
               <X size={16} />
             </button>
           </div>

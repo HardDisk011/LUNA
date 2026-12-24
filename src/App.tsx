@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { HelpCircle, Volume2, VolumeX } from 'lucide-react'
 
 import { Artifacts } from './components/Artifacts'
 import { Benchmark } from './components/Benchmark'
@@ -905,6 +906,21 @@ export default function App() {
           <span className={`status-dot ${online ? 'status-dot--live' : ''}`} />
           <span className="muted topbar-online">{online ? 'ONLINE' : 'OFFLINE'}</span>
           <button type="button" className="ghost-button topbar-hide-mobile" onClick={() => setShowIntro(true)}>Intro</button>
+          <button type="button" className="icon-button mobile-only" title="Intro" aria-label="Intro" onClick={() => setShowIntro(true)}>
+            <HelpCircle size={16} />
+          </button>
+          <button
+            type="button"
+            className={`icon-button mobile-only${speakEnabled ? ' icon-button--live' : ''}`}
+            title={speakEnabled ? 'Voce on' : 'Voce off'}
+            aria-label="Risposte vocali"
+            onClick={() => setSpeakEnabled((current) => {
+              if (current) stopSpeaking()
+              return !current
+            })}
+          >
+            {speakEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
+          </button>
         </div>
       </header>
 
