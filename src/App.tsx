@@ -41,8 +41,9 @@ import {
   type OllamaModel,
   type PullProgress,
 } from './lib/ollama'
-import { streamAI } from './lib/ai'
+import { isRemoteProvider, streamAI } from './lib/ai'
 import { buildContextIndex, formatRetrieved, retrieve, sourceLabel, sourcePage } from './lib/rag'
+import { checkSelfhosted, listSelfhostedModels } from './lib/selfhosted'
 import { loadSettings, saveSettings, type ChatSettings } from './lib/settings'
 import {
   createSession,
@@ -58,7 +59,7 @@ import {
   type ChatSession,
 } from './lib/sessions'
 import { loadPresets, presetCommands, savePresets, type PromptPreset } from './lib/presets'
-import { isNativeMobile } from './lib/platform'
+import { isNativeMobile, isSelfhostedEdition } from './lib/platform'
 import { playSound } from './lib/sound'
 import { speak, stopSpeaking } from './lib/speech'
 import { addCards, dueCards, loadCards, saveCards, type SRSCard } from './lib/srs'
@@ -151,6 +152,28 @@ export default function App() {
     let alive = true
     const refresh = async () => {
       if (!alive || document.visibilityState === 'hidden') return
+      if (settings.provider === 'selfhosted') {
+        try {
+          const status = Boolean(settings.selfhostedHost.trim()) && (await checkSelfhosted(settings))
+          if (!alive) return
+          setOnline(status)
+          if (status) {
+            const found = await listSelfhostedModels(settings)
+            if (!alive) return
+            setModels(found)
+            if (found.length && !found.some((model) => model.name === activeModel)) {
+              setActiveModel(settings.selfhostedModel || found[0].name)
+            }
+          } else {
+            setModels([])
+          }
+        } catch {
+          if (!alive) return
+          setOnline(false)
+          setModels([])
+        }
+        return
+      }
       if (settings.provider === 'byok') {
         setOnline(Boolean(settings.byokApiKey.trim() && settings.byokBaseUrl.trim()))
         setModels([])
@@ -176,7 +199,10 @@ export default function App() {
       window.clearInterval(id)
       document.removeEventListener('visibilitychange', refresh)
     }
-  }, [activeModel, settings.provider, settings.byokApiKey, settings.byokBaseUrl])
+  }, [
+    activeModel, settings.provider, settings.byokApiKey, settings.byokBaseUrl,
+    settings.selfhostedHost, settings.selfhostedModel, settings.selfhostedToken,
+  ])
 
   useEffect(() => saveSettings(settings), [settings])
   useEffect(() => localStorage.setItem('luna-model', activeModel), [activeModel])
@@ -464,7 +490,9 @@ export default function App() {
   const send = useCallback(
     async (text: string, existingUser?: ChatMessage, modelOverride?: string) => {
       if (streamingRef.current || !text.trim()) return
-      const model = modelOverride ?? activeModel
+      const model = settings.provider === 'selfhosted'
+        ? modelOverride || settings.selfhostedModel || activeModel
+        : modelOverride ?? activeModel
       const userMessage: ChatMessage =
         existingUser ??
         {
@@ -563,7 +591,7 @@ export default function App() {
         }))
 
         let toolRuns: ToolRun[] = []
-        if (settings.toolsEnabled && settings.provider !== 'byok') {
+        if (settings.toolsEnabled && !isRemoteProvider(settings)) {
           try {
             toolRuns = await collectToolRuns(text, {
               model,
@@ -942,7 +970,12 @@ export default function App() {
     },
   ]
   const activeTitle = sessions.find((session) => session.id === sessionId)?.title ?? 'Nuova chat'
-  const displayModel = settings.provider === 'byok' ? (settings.byokModel || 'BYOK') : activeModel
+  const displayModel =
+    settings.provider === 'selfhosted'
+      ? settings.selfhostedModel || activeModel || 'SELF-HOSTED'
+      : settings.provider === 'byok'
+        ? settings.byokModel || 'BYOK'
+        : activeModel
   const installed = useMemo(() => new Set(models.map((model) => model.name)), [models])
   const recommendation = useMemo(() => recommendedModel(profile), [profile])
   const benchmarkBest = useMemo(
@@ -960,11 +993,16 @@ export default function App() {
           <div className="brand-mark">L</div>
           <div>
             <strong>L.U.N.A.</strong>
-            <span>Assistente di studio locale</span>
+            <span>{isSelfhostedEdition() ? i18n.t('app.subtitleSelfhosted') : i18n.t('app.subtitle')}</span>
           </div>
         </div>
 
-        {settings.provider === 'byok' ? (
+        {settings.provider === 'selfhosted' ? (
+          <div className="byok-pill" title={settings.selfhostedHost}>
+            <span className="byok-pill-label">HOST</span>
+            <strong>{displayModel}</strong>
+          </div>
+        ) : settings.provider === 'byok' ? (
           <div className="byok-pill" title={settings.byokBaseUrl}>
             <span className="byok-pill-label">BYOK</span>
             <strong>{settings.byokModel || 'model'}</strong>

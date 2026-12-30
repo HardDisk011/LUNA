@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
 
 import { PERSONA_PRESETS } from '../lib/persona'
-import { isNativeMobile } from '../lib/platform'
+import { isNativeMobile, isSelfhostedEdition } from '../lib/platform'
+import { checkSelfhosted, listSelfhostedModels, normalizeSelfhostedHost } from '../lib/selfhosted'
 import type { PromptPreset } from '../lib/presets'
 import { DEFAULT_SETTINGS, type Accent, type ChatSettings, type UiScale } from '../lib/settings'
 import { LANG_LABELS, useI18n, type Lang } from '../lib/i18n'
@@ -28,8 +29,40 @@ const SCALES: UiScale[] = ['0.9', '1', '1.15']
 export function Settings({ settings, onChange, presets, onPresetsChange, onClose }: SettingsProps) {
   const { t } = useI18n()
   const [presetName, setPresetName] = useState('')
+  const [testing, setTesting] = useState(false)
+  const [serverStatus, setServerStatus] = useState<string | null>(null)
+  const [serverModels, setServerModels] = useState<string[]>([])
   const update = <K extends keyof ChatSettings>(key: K, value: ChatSettings[K]) =>
     onChange({ ...settings, [key]: value })
+
+  const testServer = async () => {
+    setTesting(true)
+    setServerStatus(null)
+    try {
+      normalizeSelfhostedHost(settings.selfhostedHost)
+    } catch {
+      setServerStatus(t('settings.selfhostedInvalid'))
+      setTesting(false)
+      return
+    }
+    try {
+      if (!(await checkSelfhosted(settings))) {
+        setServerStatus(t('settings.selfhostedOffline'))
+        return
+      }
+      const found = (await listSelfhostedModels(settings)).map((model) => model.name)
+      setServerModels(found)
+      setServerStatus(
+        found.length
+          ? t('settings.selfhostedConnected', { models: found.join(', ') })
+          : t('settings.selfhostedNoModels'),
+      )
+    } catch {
+      setServerStatus(t('settings.selfhostedInvalid'))
+    } finally {
+      setTesting(false)
+    }
+  }
 
   const savePreset = () => {
     const name = presetName.trim()
@@ -183,8 +216,68 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
             {t('settings.ocr')}
           </label>
 
-          <h3 className="settings-subhead">Provider AI</h3>
-          {isNativeMobile() ? (
+          <h3 className="settings-subhead">{t('settings.provider')}</h3>
+          {isSelfhostedEdition() ? (
+            <>
+              <p className="settings-hint">{t('settings.selfhostedHint')}</p>
+              <label className="field-label">
+                {t('settings.selfhostedHost')}
+                <input
+                  type="text"
+                  inputMode="url"
+                  value={settings.selfhostedHost}
+                  onChange={(event) => {
+                    setServerStatus(null)
+                    update('selfhostedHost', event.target.value)
+                  }}
+                  placeholder="192.168.1.10:3210"
+                  autoComplete="off"
+                />
+              </label>
+              <label className="field-label">
+                {t('settings.selfhostedModel')}
+                <input
+                  type="text"
+                  value={settings.selfhostedModel}
+                  onChange={(event) => update('selfhostedModel', event.target.value)}
+                  placeholder={t('settings.selfhostedModelPlaceholder')}
+                  list="luna-selfhosted-models"
+                  autoComplete="off"
+                />
+                <datalist id="luna-selfhosted-models">
+                  {serverModels.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              </label>
+              <label className="field-label">
+                {t('settings.selfhostedToken')}
+                <input
+                  type="password"
+                  value={settings.selfhostedToken}
+                  onChange={(event) => {
+                    setServerStatus(null)
+                    update('selfhostedToken', event.target.value)
+                  }}
+                  placeholder="LUNA_SELFHOSTED_TOKEN"
+                  autoComplete="off"
+                />
+              </label>
+              <p className="settings-hint">{t('settings.selfhostedTokenHint')}</p>
+              <button
+                type="button"
+                className="ghost-button"
+                disabled={testing || !settings.selfhostedHost.trim()}
+                onClick={() => void testServer()}
+              >
+                {testing ? t('settings.selfhostedTesting') : t('settings.selfhostedTest')}
+              </button>
+              {serverStatus && <p className="settings-hint">{serverStatus}</p>}
+              <p className="settings-hint">
+                {t('settings.selfhostedInstall', { script: 'scripts/install-selfhosted-server.sh' })}
+              </p>
+            </>
+          ) : isNativeMobile() ? (
             <p className="settings-hint">
               Su Android L.U.N.A. usa esclusivamente la modalità BYOK: inserisci un endpoint
               OpenAI-compatible (anche http:// su una LAN locale, ad esempio Ollama o llama.cpp

@@ -25,6 +25,7 @@ import {
 import { copyText } from '../lib/clipboard'
 import type { SlashCommand } from '../lib/commands'
 import { extractImage } from '../lib/files'
+import { useI18n } from '../lib/i18n'
 import type { ChatSettings } from '../lib/settings'
 import { dictationSupported, startDictation } from '../lib/speech'
 import type { Artifact, ChatMessage, ContextFile, ContextImage, SourceRef } from '../lib/types'
@@ -126,6 +127,7 @@ export function Chat({
   onClear,
   onSlashAction,
 }: ChatProps) {
+  const { t } = useI18n()
   const scrollRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   const imageRef = useRef<HTMLInputElement>(null)
@@ -496,8 +498,9 @@ export function Chat({
           </div>
         )}
 
-        {!online && settings.provider !== 'byok' && <div className="error-banner">Backend non raggiungibile. Riavvia L.U.N.A. (se usi Ollama: avvia `ollama serve`).</div>}
-        {!online && settings.provider === 'byok' && <div className="error-banner">Configura provider BYOK in Impostazioni (Base URL + API key + modello).</div>}
+        {!online && settings.provider === 'local' && <div className="error-banner">{t('chat.backendOffline')}</div>}
+        {!online && settings.provider === 'byok' && <div className="error-banner">{t('chat.byokSetup')}</div>}
+        {!online && settings.provider === 'selfhosted' && <div className="error-banner">{t('chat.selfhostedOffline')}</div>}
         {status && !error && <div className="status-banner">{status}</div>}
         {error && <div className="error-banner">{error}</div>}
 

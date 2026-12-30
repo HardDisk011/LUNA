@@ -1,11 +1,14 @@
-import { isNativeMobile } from '../lib/platform'
+import { useI18n } from '../lib/i18n'
+import { isNativeMobile, isSelfhostedEdition } from '../lib/platform'
 
 interface IntroProps {
   onDone: () => void
 }
 
 export function Intro({ onDone }: IntroProps) {
+  const { t } = useI18n()
   const native = isNativeMobile()
+  const selfhosted = isSelfhostedEdition()
 
   return (
     <section className="intro" aria-label="Introduzione L.U.N.A.">
@@ -20,24 +23,27 @@ export function Intro({ onDone }: IntroProps) {
         </div>
 
         <div className="intro-copy">
-          {native ? (
+          {selfhosted ? (
             <>
-              <p>Assistente di studio sul tuo dispositivo Android, con il modello AI che preferisci.</p>
-              <p className="intro-muted">
-                Modalità BYOK · sessioni e note salvate sul dispositivo · configura Base URL, chiave API e modello nelle Impostazioni
-              </p>
+              <p>{t('intro.selfhosted')}</p>
+              <p className="intro-muted">{t('intro.selfhostedMuted')}</p>
+            </>
+          ) : native ? (
+            <>
+              <p>{t('intro.native')}</p>
+              <p className="intro-muted">{t('intro.nativeMuted')}</p>
             </>
           ) : (
             <>
-              <p>Assistente di studio locale. I tuoi documenti restano sul tuo computer.</p>
-              <p className="intro-muted">Backend Python · Ollama locale · sessioni salvate nel browser</p>
+              <p>{t('intro.local')}</p>
+              <p className="intro-muted">{t('intro.localMuted')}</p>
             </>
           )}
         </div>
 
         <div className="intro-actions">
           <button type="button" className="primary-button" onClick={onDone}>
-            Entra
+            {t('intro.enter')}
           </button>
         </div>
       </div>

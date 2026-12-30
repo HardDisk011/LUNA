@@ -1,0 +1,20 @@
+{
+  "appId": "it.luna.selfhosted",
+  "appName": "LUNA Selfhosted",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https",
+    "allowMixedContent": true
+  },
+  "android": {
+    "allowMixedContent": true,
+    "androidWindowSoftInputMode": "adjustResize"
+  },
+  "plugins": {
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#0c0d10",
+      "overlaysWebView": false
+    }
+  }
+}

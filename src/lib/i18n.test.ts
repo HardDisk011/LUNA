@@ -20,4 +20,21 @@ describe('i18n', () => {
     const en = makeI18n('en')
     expect(en.t('does.not.exist')).toBe('does.not.exist')
   })
+
+  it('translates self-hosted strings in every supported language', () => {
+    for (const lang of Object.keys(LANG_LABELS) as Array<keyof typeof LANG_LABELS>) {
+      const t = makeI18n(lang).t
+      for (const key of [
+        'app.subtitleSelfhosted',
+        'intro.selfhosted',
+        'chat.selfhostedOffline',
+        'settings.selfhostedHost',
+        'settings.selfhostedToken',
+        'settings.selfhostedConnected',
+      ]) {
+        expect(t(key), `${lang}:${key}`).not.toBe(key)
+      }
+      expect(t('settings.selfhostedConnected', { models: 'qwen2.5:3b' })).toContain('qwen2.5:3b')
+    }
+  })
 })

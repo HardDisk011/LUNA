@@ -5,6 +5,7 @@ export interface ByokConfig {
   baseUrl: string
   apiKey: string
   model: string
+  kind?: 'byok' | 'selfhosted'
 }
 
 function normalizeBase(url: string): string {
@@ -75,7 +76,9 @@ export async function streamByok(config: ByokConfig, request: ChatRequest): Prom
     })
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error
-    throw new Error('Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
+    throw new Error(config.kind === 'selfhosted'
+      ? 'Impossibile raggiungere il server AI. Controlla indirizzo IP e porta.'
+      : 'Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
   }
 
   if (!response.ok) {
@@ -87,7 +90,8 @@ export async function streamByok(config: ByokConfig, request: ChatRequest): Prom
     } catch {
       detail = response.statusText
     }
-    throw new Error(`Errore provider (${response.status})${detail ? `: ${detail}` : ''}`)
+    const label = config.kind === 'selfhosted' ? 'Errore server' : 'Errore provider'
+    throw new Error(`${label} (${response.status})${detail ? `: ${detail}` : ''}`)
   }
 
   const reader = response.body?.getReader()
@@ -183,7 +187,9 @@ export async function completeByok(config: ByokConfig, request: ChatRequest): Pr
     })
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error
-    throw new Error('Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
+    throw new Error(config.kind === 'selfhosted'
+      ? 'Impossibile raggiungere il server AI. Controlla indirizzo IP e porta.'
+      : 'Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
   }
 
   if (!response.ok) {
@@ -195,7 +201,8 @@ export async function completeByok(config: ByokConfig, request: ChatRequest): Pr
     } catch {
       detail = response.statusText
     }
-    throw new Error(`Errore provider (${response.status})${detail ? `: ${detail}` : ''}`)
+    const label = config.kind === 'selfhosted' ? 'Errore server' : 'Errore provider'
+    throw new Error(`${label} (${response.status})${detail ? `: ${detail}` : ''}`)
   }
 
   const data = (await response.json()) as {

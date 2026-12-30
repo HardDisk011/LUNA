@@ -15,6 +15,7 @@ L.U.N.A. (**Local Unified Neural Assistant**) is a local-first study assistant. 
 - **Tools** — optional calculator/plot/web tools and answer verification.
 - **Desktop app** — Electron packaging for macOS, Windows, and Linux with a bundled Python sidecar.
 - **Mobile app (Android)** — Capacitor-based Android app with a mobile-first UI, bottom navigation, native back-button handling, document/OCR attachments, and BYOK.
+- **Self-hosted edition (Android + Linux server)** — dedicated `LUNA Selfhosted` app that connects over LAN/VPN to your own Ollama server through a lightweight OpenAI-compatible gateway, without API keys.
 - **Multilingual UI** — Italian, English, Spanish, French, German, Portuguese.
 
 ## Requirements
@@ -177,6 +178,7 @@ Tag pushes (`v*`) trigger GitHub Actions workflows that build and publish releas
 
 - `release-linux.yml` — Linux AppImage + deb (x64, arm64)
 - `release-windows.yml` — Windows NSIS installer (x64)
+- `android.yml` — BYOK APK/AAB and `luna-selfhosted-<version>-*.apk`, plus the self-hosted server installer and gateway
 
 Release assets are attached to the corresponding GitHub Release.
 
@@ -200,6 +202,45 @@ Notes:
 - The native Android project is generated under `android/` (gitignored). `scripts/configure-android.mjs` applies the LUNA launcher icon/splash, dark system bars, SDK versions, version code/name, cleartext BYOK network config, and signing config after every sync.
 - For signed Play Store releases, configure the repository secrets `LUNA_ANDROID_KEYSTORE_BASE64`, `LUNA_ANDROID_STORE_PASSWORD`, `LUNA_ANDROID_KEY_ALIAS`, and `LUNA_ANDROID_KEY_PASSWORD`; the Android workflow will then build a signed APK and AAB on tags. Without these secrets, tags publish an APK signed with the stable debug keystore in `android-keystore/`.
 
+## Self-hosted edition (Android + Linux server)
+
+The `LUNA Selfhosted` Android app connects to an AI server you host on your own Linux machine. It uses a stdlib-only Python gateway that exposes your local Ollama instance over the LAN as an OpenAI-compatible API — no cloud account and no API key are needed. Chats, notes, and flashcards stay on the device; documents and inference stay on your server.
+
+### Server installation (Linux, systemd + Ollama)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-selfhosted-server.sh | sudo bash
+```
+
+The installer installs Ollama (bound to `127.0.0.1`), downloads the LUNA gateway into `/opt/luna-selfhosted/`, creates the `luna-selfhosted` systemd service, opens the firewall port, and optionally pulls a model (`qwen2.5:3b` by default).
+
+Useful options:
+
+```bash
+sudo bash scripts/install-selfhosted-server.sh --port 3210 --model qwen2.5:3b
+sudo bash scripts/install-selfhosted-server.sh --token MySecretToken
+sudo bash scripts/install-selfhosted-server.sh --ollama-host http://192.168.1.5:11434
+sudo bash scripts/install-selfhosted-server.sh --no-pull
+sudo bash scripts/install-selfhosted-server.sh --uninstall          # add --purge-ollama to remove Ollama too
+```
+
+| Variable / option | Default | Description |
+|---|---|---|
+| `--port` / `LUNA_SELFHOSTED_PORT` | `3210` | LAN port of the gateway |
+| `--token` / `LUNA_SELFHOSTED_TOKEN` | empty | Optional Bearer token; set the same value in the app |
+| `--ollama-host` / `LUNA_SELFHOSTED_OLLAMA` | `http://127.0.0.1:11434` | Upstream Ollama URL (a non-local URL skips local Ollama setup) |
+| `--model` | `qwen2.5:3b` | Model pulled during local installation |
+| `--gateway-url` / `LUNA_SELFHOSTED_GATEWAY_URL` | raw `main` | Override the gateway download URL |
+| `LUNA_SELFHOSTED_HOST` | `0.0.0.0` | Gateway bind address |
+
+Gateway endpoints: `GET /health`, `GET /v1/models`, `POST /v1/chat/completions` (SSE + JSON), `GET /api/tags`, `POST /api/chat`. You can also point the app directly at a plain Ollama or any OpenAI-compatible server.
+
+### Android app
+
+Download `luna-selfhosted-<version>-release.apk` from the GitHub Release (or build locally with `npm run mobile:selfhosted:apk`; output is copied to `release/`). On first launch, open **Settings → Provider AI** and enter the server address, e.g. `192.168.1.10:3210` (default port `3210`, plain HTTP on LAN, HTTPS supported). If `--token` was configured on the server, enter the same token in **Token di accesso**. Use **Verifica connessione** to test the link and discover available models.
+
+> **Security:** by default the gateway has no authentication and binds `0.0.0.0`. Expose port `3210/tcp` only on a trusted LAN or through a VPN such as Tailscale, or configure `--token` before exposing it.
+
 ## Project structure
 
 ```text
@@ -207,8 +248,10 @@ backend/    FastAPI API, Ollama/llama.cpp integration, local serving
 electron/   Electron main/preload and Python sidecar launcher
 src/        React app (chat, RAG, study/quiz/review, notes, settings)
 public/     PWA manifest, service worker, icons
-scripts/    Sidecar/build scripts and OS installers
+scripts/    Sidecar/build scripts, OS installers and self-hosted gateway/installer
 assets/     App/installer icons and DMG background
+assets-selfhosted/  Icons and splash for the self-hosted Android edition
+capacitor.selfhosted.config.json  Capacitor config for the self-hosted app
 android/    Capacitor Android project (generated)
 tests/      Backend tests (pytest)
 .github/    CI and release workflows

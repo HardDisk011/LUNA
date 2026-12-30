@@ -3,8 +3,10 @@ import { createRoot } from 'react-dom/client'
 import { StatusBar, Style } from '@capacitor/status-bar'
 
 import App from './App'
-import { isNativeMobile } from './lib/platform'
+import { isNativeMobile, isSelfhostedEdition } from './lib/platform'
 import './styles.css'
+
+if (isSelfhostedEdition()) document.title = 'L.U.N.A. Self-Hosted'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

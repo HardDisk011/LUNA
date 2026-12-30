@@ -13,3 +13,4 @@ assets/luna.iconset/
 .env.*
 .DS_Store
 android/
+build-selfhosted/

@@ -87,3 +87,27 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/debug/*.apk
+
+      - name: Build self-hosted Android APKs
+        run: npm run mobile:selfhosted:apk
+        env:
+          LUNA_ANDROID_KEYSTORE: ${{ runner.temp }}/luna-release.jks
+          LUNA_ANDROID_STORE_PASSWORD: ${{ secrets.LUNA_ANDROID_STORE_PASSWORD }}
+          LUNA_ANDROID_KEY_ALIAS: ${{ secrets.LUNA_ANDROID_KEY_ALIAS }}
+          LUNA_ANDROID_KEY_PASSWORD: ${{ secrets.LUNA_ANDROID_KEY_PASSWORD }}
+
+      - name: Upload self-hosted APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: luna-selfhosted-android
+          path: release/luna-selfhosted-*.apk
+
+      - name: Publish self-hosted assets to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          fail_on_unmatched_files: false
+          files: |
+            release/luna-selfhosted-*.apk
+            scripts/luna-selfhosted-server.py
+            scripts/install-selfhosted-server.sh

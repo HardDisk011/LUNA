@@ -1,10 +1,10 @@
 import { SYSTEM_PROMPT } from './persona'
-import { isNativeMobile } from './platform'
+import { isNativeMobile, isSelfhostedEdition } from './platform'
 import type { Lang } from './i18n'
 
 export type Accent = 'cyan' | 'gold' | 'violet' | 'green'
 export type UiScale = '0.9' | '1' | '1.15'
-export type AIProvider = 'local' | 'byok'
+export type AIProvider = 'local' | 'byok' | 'selfhosted'
 
 export interface ChatSettings {
   systemPrompt: string
@@ -23,6 +23,9 @@ export interface ChatSettings {
   byokBaseUrl: string
   byokApiKey: string
   byokModel: string
+  selfhostedHost: string
+  selfhostedModel: string
+  selfhostedToken: string
 }
 
 export const DEFAULT_SETTINGS: ChatSettings = {
@@ -38,13 +41,24 @@ export const DEFAULT_SETTINGS: ChatSettings = {
   language: 'it',
   ocrImages: false,
   toolsEnabled: true,
-  provider: isNativeMobile() ? 'byok' : 'local',
+  provider: isSelfhostedEdition() ? 'selfhosted' : isNativeMobile() ? 'byok' : 'local',
   byokBaseUrl: 'https://api.openai.com/v1',
   byokApiKey: '',
   byokModel: 'gpt-4o-mini',
+  selfhostedHost: '',
+  selfhostedModel: '',
+  selfhostedToken: '',
 }
 
 const KEY = 'luna-settings'
+
+function defaultProvider(parsed: Partial<ChatSettings>): AIProvider {
+  if (isSelfhostedEdition()) return 'selfhosted'
+  // Native builds have no bundled Ollama/Python runtime; always use BYOK
+  // even when migrating settings from the web/desktop app.
+  if (isNativeMobile()) return 'byok'
+  return parsed.provider === 'byok' ? 'byok' : 'local'
+}
 
 export function loadSettings(): ChatSettings {
   try {
@@ -77,12 +91,13 @@ export function loadSettings(): ChatSettings {
         : DEFAULT_SETTINGS.language),
       ocrImages: typeof parsed.ocrImages === 'boolean' ? parsed.ocrImages : false,
       toolsEnabled: typeof parsed.toolsEnabled === 'boolean' ? parsed.toolsEnabled : true,
-      // Native builds have no bundled Ollama/Python runtime; always use BYOK
-      // even when migrating settings from the web/desktop app.
-      provider: isNativeMobile() ? 'byok' : parsed.provider === 'byok' ? 'byok' : 'local',
+      provider: defaultProvider(parsed),
       byokBaseUrl: typeof parsed.byokBaseUrl === 'string' && parsed.byokBaseUrl.trim() ? parsed.byokBaseUrl : DEFAULT_SETTINGS.byokBaseUrl,
       byokApiKey: typeof parsed.byokApiKey === 'string' ? parsed.byokApiKey : '',
       byokModel: typeof parsed.byokModel === 'string' && parsed.byokModel.trim() ? parsed.byokModel : DEFAULT_SETTINGS.byokModel,
+      selfhostedHost: typeof parsed.selfhostedHost === 'string' ? parsed.selfhostedHost : '',
+      selfhostedModel: typeof parsed.selfhostedModel === 'string' ? parsed.selfhostedModel : '',
+      selfhostedToken: typeof parsed.selfhostedToken === 'string' ? parsed.selfhostedToken : '',
     }
   } catch {
     return DEFAULT_SETTINGS
