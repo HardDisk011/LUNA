@@ -413,6 +413,256 @@
       .hero-visual { min-height: 260px; }
       .ol-4 { display: none; }
     }
+
+    /* Showcase */
+    .showcase { padding: 112px 0 120px; border-bottom: 1px solid var(--line); overflow: clip; }
+    .showcase-reveal { opacity: 0; transform: translateY(18px); transition: opacity 700ms cubic-bezier(0.2,0.8,0.2,1), transform 700ms cubic-bezier(0.2,0.8,0.2,1); }
+    .showcase-reveal.visible { opacity: 1; transform: translateY(0); }
+    .showcase-header {
+      display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
+      gap: 40px; align-items: end; margin-bottom: 56px;
+    }
+    .showcase-header p { font-size: 17px; line-height: 1.85; color: var(--muted); max-width: 560px; justify-self: end; }
+    .showcase-stage {
+      position: relative;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 0;
+      align-items: end;
+    }
+    .device-desktop { position: relative; min-width: 0; padding: 10px 30px 0 10px; }
+    .desktop-perspective {
+      perspective: 1800px;
+      perspective-origin: 55% 45%;
+    }
+    .desktop-frame {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid rgba(243,240,234,0.14);
+      background: #0f1113;
+      box-shadow:
+        0 30px 90px rgba(0,0,0,0.50),
+        0 2px 8px rgba(0,0,0,0.25),
+        0 0 0 1px rgba(255,255,255,0.03);
+      overflow: hidden;
+      transform: rotateX(4deg) rotateY(-8deg) rotateZ(0.5deg);
+      transform-origin: center center;
+      transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1), box-shadow 500ms ease;
+      will-change: transform;
+    }
+    .desktop-frame:hover {
+      transform: rotateX(2deg) rotateY(-5deg) rotateZ(0.2deg) translateY(-4px);
+      box-shadow: 0 40px 110px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.25), 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .desktop-chrome {
+      display: flex; align-items: center; gap: 7px;
+      padding: 12px 16px;
+      background: rgba(255,255,255,0.025);
+      border-bottom: 1px solid rgba(243,240,234,0.08);
+    }
+    .desktop-chrome .dot {
+      width: 9px; height: 9px; border-radius: 50%;
+      border: 1px solid rgba(243,240,234,0.18); background: transparent;
+    }
+    .desktop-chrome .title {
+      margin-left: 12px; font-size: 11px; color: var(--dim); letter-spacing: 0.01em;
+    }
+    .desktop-screen { position: relative; background: #0d1013; }
+    .desktop-screen img { width: 100%; height: auto; display: block; }
+    .screen-overlay { position: absolute; inset: 0; pointer-events: none; }
+    .highlight {
+      position: absolute;
+      border: 1px solid rgba(201,183,154,0.0);
+      background: rgba(201,183,154,0.0);
+      border-radius: 4px;
+      transition: all 260ms ease;
+      box-shadow: 0 0 0 0 rgba(201,183,154,0);
+    }
+    .highlight.active {
+      border-color: rgba(201,183,154,0.75);
+      background: rgba(201,183,154,0.06);
+      box-shadow: 0 0 0 1px rgba(201,183,154,0.18), 0 0 40px rgba(201,183,154,0.08);
+    }
+
+    /* Markers */
+    .marker {
+      position: absolute;
+      width: 30px; height: 30px;
+      border-radius: 50%;
+      border: 1px solid rgba(201,183,154,0.55);
+      background: rgba(17,19,21,0.88);
+      color: var(--accent);
+      font-size: 11px; font-weight: 500;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      transform: translate(-50%, -50%);
+      transition: all var(--t);
+      z-index: 5;
+      padding: 0;
+      line-height: 1;
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+    }
+    .marker:hover, .marker.active {
+      background: rgba(201,183,154,0.14);
+      border-color: rgba(201,183,154,0.9);
+      transform: translate(-50%, -50%) scale(1.08);
+      box-shadow: 0 0 0 6px rgba(201,183,154,0.08);
+    }
+    .marker:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .marker-pulse {
+      position: absolute; inset: -5px; border-radius: 50%;
+      border: 1px solid rgba(201,183,154,0.25);
+      opacity: 0;
+    }
+    .marker.active .marker-pulse { opacity: 1; }
+    .hl-sidebar { left:0.8%; top:8.5%; width:18.8%; height:88%; }
+    .hl-chat { left:20.5%; top:8.5%; width:58%; height:73%; }
+    .hl-sources { left:22%; top:62%; width:54%; height:16%; }
+    .hl-composer { left:20.5%; top:82%; width:58%; height:15%; }
+    .marker-sidebar { left:10%; top:38%; }
+    .marker-chat { left:50%; top:28%; }
+    .marker-sources { left:50%; top:69%; }
+    .marker-composer { left:72%; top:89%; }
+
+
+    /* Callouts desktop */
+    .callouts {
+      margin-top: 28px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 0;
+      border-top: 1px solid var(--line);
+    }
+    .callout {
+      padding: 20px 24px 0 0;
+      margin-right: 24px;
+      border-right: 1px solid var(--line);
+      cursor: pointer;
+      transition: opacity var(--t);
+    }
+    .callout:last-child { border-right: 0; margin-right: 0; padding-right: 0; padding-left: 24px; }
+    .callout:nth-child(2), .callout:nth-child(3) { padding-left: 24px; padding-right: 24px; }
+    .callout-head {
+      display: flex; align-items: baseline; gap: 12px; margin-bottom: 8px;
+    }
+    .callout-num {
+      font-size: 11px; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: 0.06em;
+    }
+    .callout-title {
+      font-size: 13px; color: #e4e1da; font-weight: 500;
+    }
+    .callout p {
+      font-size: 13px; line-height: 1.75; color: var(--dim); margin: 0;
+      transition: color var(--t);
+    }
+    .callout:hover p, .callout.active p { color: var(--muted); }
+    .callout.active .callout-title { color: var(--paper); }
+    .callout.active .callout-num { color: var(--accent); }
+
+    /* Mobile device */
+    .device-mobile {
+      position: relative;
+      justify-self: end;
+      width: 280px;
+      margin-left: -60px;
+      margin-bottom: -24px;
+      z-index: 4;
+    }
+    .mobile-perspective { perspective: 1400px; perspective-origin: 30% 50%; }
+    .phone-frame {
+      position: relative;
+      border-radius: 36px;
+      border: 1px solid rgba(243,240,234,0.16);
+      background: #0a0c0e;
+      padding: 10px;
+      box-shadow: 0 28px 80px rgba(0,0,0,0.55), 0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.03);
+      transform: rotateX(2deg) rotateY(10deg) rotateZ(-1deg);
+      transform-origin: center center;
+      transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1), box-shadow 500ms ease;
+    }
+    .phone-frame:hover {
+      transform: rotateX(1deg) rotateY(6deg) rotateZ(-0.5deg) translateY(-4px);
+      box-shadow: 0 36px 100px rgba(0,0,0,0.6), 0 2px 8px rgba(0,0,0,0.3), 0 0 0 1px rgba(255,255,255,0.03);
+    }
+    .phone-island {
+      width: 84px; height: 26px; border-radius: 20px;
+      background: #0a0c0e; border: 1px solid rgba(243,240,234,0.08);
+      margin: 4px auto 8px; position: relative; z-index: 2;
+    }
+    .phone-screen {
+      position: relative;
+      border-radius: 26px;
+      overflow: hidden;
+      background: #0d1013;
+      border: 1px solid rgba(243,240,234,0.06);
+    }
+    .phone-screen img { width: 100%; height: auto; display: block; }
+    .phone-label {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    /* Mobile callouts */
+    .mobile-callouts {
+      margin-top: 36px;
+      display: none;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px 28px;
+      border-top: 1px solid var(--line);
+      padding-top: 24px;
+    }
+    .mobile-callouts .callout { padding: 0; margin: 0; border: 0; }
+    .mobile-callouts .callout:nth-child(2), .mobile-callouts .callout:nth-child(3) { padding-left: 0; padding-right: 0; }
+
+    /* Showcase responsive */
+    @media (max-width: 1180px) {
+      .showcase-stage { grid-template-columns: minmax(0, 1fr) 240px; }
+      .device-mobile { width: 240px; margin-left: -40px; }
+    }
+    @media (max-width: 980px) {
+      .showcase-header { grid-template-columns: 1fr; gap: 20px; }
+      .showcase-header p { justify-self: start; }
+      .showcase-stage { grid-template-columns: 1fr; gap: 36px; }
+      .device-desktop { padding: 0; }
+      .desktop-frame { transform: rotateX(2deg) rotateY(-4deg); }
+      .device-mobile {
+        width: min(280px, 70%);
+        justify-self: center;
+        margin: 0;
+      }
+      .phone-frame { transform: rotateY(0deg) rotateX(0deg); }
+      .callouts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 0; }
+      .callout:nth-child(2) { border-right: 0; margin-right: 0; padding-right: 0; }
+      .callout:nth-child(3) { padding-left: 0; }
+      .callout:nth-child(1), .callout:nth-child(2) { padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+      .mobile-callouts { display: grid; }
+    }
+    @media (max-width: 680px) {
+      .showcase { padding: 80px 0 88px; }
+      .desktop-frame { transform: none; border-radius: 8px; }
+      .desktop-frame:hover { transform: none; }
+      .phone-frame { transform: none; }
+      .phone-frame:hover { transform: none; }
+      .callouts { grid-template-columns: 1fr; }
+      .callout, .callout:nth-child(2), .callout:nth-child(3), .callout:last-child { padding: 18px 0 0 0; margin: 0; border-right: 0; border-bottom: 0; }
+      .callout:first-child { padding-top: 0; }
+      .marker { width: 26px; height: 26px; font-size: 10px; }
+      .device-mobile { width: min(260px, 78%); }
+      .mobile-callouts { grid-template-columns: 1fr; gap: 16px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .desktop-frame, .phone-frame, .marker, .highlight, .callout p, .showcase-reveal { transition: none; }
+      .desktop-frame:hover, .phone-frame:hover { transform: none; }
+      .showcase-reveal { opacity: 1; transform: none; }
+    }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
       .btn, .nav-links a, .nav-cta, .download-action svg, .btn-ghost .arrow { transition: none; }
@@ -436,7 +686,9 @@
       <nav aria-label="Primary">
         <ul class="nav-links">
           <li><a href="#why">Why LUNA</a></li>
-          <li><a href="#features">Features</a></li>
+          <li><a href="#showcase">Product</a></li>
+          <li><a href="#showcase">Product</a>
+        <a href="#features">Features</a></li>
           <li><a href="#editions">Editions</a></li>
           <li><a href="#privacy">Privacy</a></li>
           <li><a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a></li>
@@ -537,6 +789,87 @@
       </div>
     </section>
 
+
+    <!-- PRODUCT SHOWCASE -->
+    <section class="showcase" id="showcase" aria-label="Product showcase">
+      <div class="container">
+        <div class="showcase-header">
+          <div>
+            <p class="eyebrow">Inside LUNA</p>
+            <h2>See the workspace.<br>Understand the flow.</h2>
+          </div>
+          <p>A focused study environment where your documents, conversation, and tools live together. Here’s what the real app looks like on desktop and mobile.</p>
+        </div>
+
+        <div class="showcase-stage showcase-reveal" id="showcaseReveal">
+          <div class="device-desktop">
+            <div class="desktop-perspective">
+              <div class="desktop-frame" id="desktopFrame">
+                <div class="desktop-chrome" aria-hidden="true">
+                  <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                  <span class="title">LUNA — Desktop</span>
+                </div>
+                <div class="desktop-screen" id="desktopScreen">
+                  <img src="assets/luna-desktop.png" alt="LUNA desktop app showing a chat conversation with document sources, a sidebar, and study tools." width="2800" height="1720" loading="lazy">
+                  <div class="screen-overlay" aria-hidden="true">
+                    <div class="highlight hl-sidebar" id="hl-sidebar"></div>
+                    <div class="highlight hl-chat" id="hl-chat"></div>
+                    <div class="highlight hl-sources" id="hl-sources"></div>
+                    <div class="highlight hl-composer" id="hl-composer"></div>
+                  </div>
+                  <button type="button" class="marker marker-sidebar" data-target="hl-sidebar" aria-label="1. Sidebar and navigation" aria-pressed="false">1<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-chat" data-target="hl-chat" aria-label="2. Document-grounded chat" aria-pressed="false">2<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-sources" data-target="hl-sources" aria-label="3. Sources and context" aria-pressed="false">3<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-composer" data-target="hl-composer" aria-label="4. Composer and study tools" aria-pressed="false">4<span class="marker-pulse"></span></button>
+                </div>
+              </div>
+            </div>
+
+            <div class="callouts" role="group" aria-label="Desktop feature callouts">
+              <div class="callout" data-target="hl-sidebar" tabindex="0">
+                <div class="callout-head"><span class="callout-num">01</span><span class="callout-title">Workspace sidebar</span></div>
+                <p>Sessions, search, review, notes, and settings — kept close, without cluttering the conversation.</p>
+              </div>
+              <div class="callout" data-target="hl-chat" tabindex="0">
+                <div class="callout-head"><span class="callout-num">02</span><span class="callout-title">Document-grounded chat</span></div>
+                <p>Ask questions in plain language and get answers connected to the material you’re studying.</p>
+              </div>
+              <div class="callout" data-target="hl-sources" tabindex="0">
+                <div class="callout-head"><span class="callout-num">03</span><span class="callout-title">Sources you can trust</span></div>
+                <p>Responses can point back to document references, so you can check where information comes from.</p>
+              </div>
+              <div class="callout" data-target="hl-composer" tabindex="0">
+                <div class="callout-head"><span class="callout-num">04</span><span class="callout-title">Tools when you need them</span></div>
+                <p>Switch models, use study tools, attach files, and keep the flow moving from one place.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="device-mobile">
+            <div class="mobile-perspective">
+              <div class="phone-frame">
+                <div class="phone-island" aria-hidden="true"></div>
+                <div class="phone-screen">
+                  <img src="assets/luna-mobile.png" alt="LUNA mobile app showing a study chat on a phone." width="1170" height="2532" loading="lazy">
+                </div>
+              </div>
+            </div>
+            <p class="phone-label">LUNA on mobile</p>
+          </div>
+        </div>
+
+        <div class="mobile-callouts" role="group" aria-label="Mobile notes">
+          <div class="callout">
+            <div class="callout-head"><span class="callout-num">01</span><span class="callout-title">Made for real use</span></div>
+            <p>The mobile app keeps the same study flow, with quick access to chat, sessions, review, notes, and settings.</p>
+          </div>
+          <div class="callout">
+            <div class="callout-head"><span class="callout-num">02</span><span class="callout-title">Your setup, anywhere</span></div>
+            <p>Use BYOK or connect to your self-hosted server when you want to study away from your desk.</p>
+          </div>
+        </div>
+      </div>
+    </section>
     <!-- FEATURES -->
     <section class="section" id="features" aria-label="Features">
       <div class="container">
@@ -862,6 +1195,61 @@
             toggle.setAttribute('aria-label', 'Open menu');
           });
         });
+      }
+
+      // Product showcase markers
+      var markers = document.querySelectorAll('.marker[data-target]');
+      var callouts = document.querySelectorAll('.callout[data-target]');
+      var highlights = document.querySelectorAll('.highlight');
+      function clearActive() {
+        markers.forEach(function(m){ m.classList.remove('active'); m.setAttribute('aria-pressed','false'); });
+        callouts.forEach(function(c){ c.classList.remove('active'); });
+        highlights.forEach(function(h){ h.classList.remove('active'); });
+      }
+      function activate(targetId) {
+        if (!targetId) return;
+        clearActive();
+        var hl = document.getElementById(targetId);
+        if (hl) hl.classList.add('active');
+        markers.forEach(function(m){ if (m.getAttribute('data-target') === targetId) { m.classList.add('active'); m.setAttribute('aria-pressed','true'); } });
+        callouts.forEach(function(c){ if (c.getAttribute('data-target') === targetId) { c.classList.add('active'); } });
+      }
+      markers.forEach(function(m){
+        var t = m.getAttribute('data-target');
+        m.addEventListener('mouseenter', function(){ activate(t); });
+        m.addEventListener('focus', function(){ activate(t); });
+        m.addEventListener('click', function(e){ e.preventDefault(); activate(t); });
+        m.addEventListener('mouseleave', function(){ /* keep last active for click/tap clarity */ });
+      });
+      callouts.forEach(function(c){
+        var t = c.getAttribute('data-target');
+        c.addEventListener('mouseenter', function(){ activate(t); });
+        c.addEventListener('focus', function(){ activate(t); });
+        c.addEventListener('click', function(){ activate(t); });
+        c.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); activate(t); } });
+      });
+      var desktopScreen = document.getElementById('desktopScreen');
+      if (desktopScreen) {
+        desktopScreen.addEventListener('mouseleave', function(){ clearActive(); });
+      }
+
+      // Showcase reveal
+      var showcaseReveal = document.getElementById('showcaseReveal');
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (showcaseReveal) {
+        if (reduce || !('IntersectionObserver' in window)) {
+          showcaseReveal.classList.add('visible');
+        } else {
+          var io = new IntersectionObserver(function(entries){
+            entries.forEach(function(entry){
+              if (entry.isIntersecting) {
+                showcaseReveal.classList.add('visible');
+                io.unobserve(entry.target);
+              }
+            });
+          }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+          io.observe(showcaseReveal);
+        }
       }
     })();
   </script>
