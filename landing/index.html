@@ -136,8 +136,8 @@
     }
     .hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
-      gap: 40px;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+      gap: 56px;
       align-items: end;
     }
     .hero-copy { max-width: 820px; }
@@ -145,87 +145,44 @@
     .hero .lead { margin-bottom: 38px; max-width: 600px; }
     .hero-actions { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; margin-bottom: 40px; }
     .hero-proof {
-      display: flex; flex-wrap: wrap; gap: 12px 28px;
-      padding-top: 28px; border-top: 1px solid var(--line);
+      display: flex; flex-wrap: wrap; gap: 10px 24px;
+      padding-top: 24px; border-top: 1px solid var(--line);
     }
     .proof-item { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; }
     .proof-item::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
 
-    /* Hero visual - abstract, NOT interface */
+    /* Hero visual */
     .hero-visual {
       justify-self: end;
-      width: min(480px, 100%);
-      aspect-ratio: 1 / 1;
+      width: min(560px, 100%);
       position: relative;
-      min-height: 360px;
     }
-    .orbit {
-      position: absolute; inset: 0;
-      border: 1px solid rgba(243,240,234,0.09);
-      border-radius: 50%;
+    .hero-shot-frame {
+      border-radius: 10px;
+      border: 1px solid rgba(243,240,234,0.13);
+      background: #0f1113;
+      overflow: hidden;
+      box-shadow: 0 26px 80px rgba(0,0,0,0.42), 0 1px 2px rgba(0,0,0,0.2);
+      transform: perspective(1600px) rotateY(-6deg) rotateX(2deg);
+      transform-origin: center left;
+      transition: transform 500ms cubic-bezier(0.2,0.8,0.2,1), box-shadow 500ms ease;
     }
-    .orbit-2 {
-      position: absolute; inset: 13%;
-      border: 1px solid rgba(243,240,234,0.07);
-      border-radius: 50%;
+    .hero-shot-frame:hover {
+      transform: perspective(1600px) rotateY(-3deg) rotateX(1deg) translateY(-2px);
+      box-shadow: 0 34px 100px rgba(0,0,0,0.48), 0 1px 2px rgba(0,0,0,0.2);
     }
-    .orbit-3 {
-      position: absolute; inset: 28%;
-      border: 1px solid rgba(201,183,154,0.22);
-      border-radius: 50%;
-      background: radial-gradient(ellipse at 35% 35%, rgba(201,183,154,0.10), transparent 65%);
+    .hero-shot-chrome {
+      display: flex; align-items: center; gap: 7px;
+      padding: 11px 14px;
+      background: rgba(255,255,255,0.025);
+      border-bottom: 1px solid rgba(243,240,234,0.08);
     }
-    .orbit-core {
-      position: absolute; inset: 42%;
-      border: 1px solid rgba(201,183,154,0.35);
-      border-radius: 50%;
-      background: radial-gradient(ellipse at 35% 35%, rgba(201,183,154,0.18), rgba(201,183,154,0.04));
-      display: flex; align-items: center; justify-content: center;
-    }
-    .orbit-core span {
-      font-family: 'Newsreader', Georgia, serif;
-      font-size: clamp(20px, 2.8vw, 34px);
-      letter-spacing: 0.18em;
-      color: var(--paper);
-      padding-left: 0.18em;
-    }
-    .orbit-label {
-      position: absolute;
-      font-size: 11px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: #b8b3ab;
-      background: #111315;
-      padding: 8px 12px;
-      white-space: nowrap;
-    }
-    .orbit-label small {
-      display: block;
-      font-size: 10px;
-      color: var(--dim);
-      letter-spacing: 0.02em;
-      text-transform: none;
-      margin-top: 4px;
-    }
-    .ol-1 { top: 6%; left: 8%; }
-    .ol-2 { top: 18%; right: -2%; }
-    .ol-3 { bottom: 18%; right: 2%; }
-    .ol-4 { bottom: 8%; left: 6%; }
-    .orbit-dot {
-      position: absolute; width: 7px; height: 7px; border-radius: 50%;
-      background: var(--accent); box-shadow: 0 0 0 5px rgba(201,183,154,0.08);
-    }
-    .od-1 { top: 13%; left: 48%; }
-    .od-2 { top: 46%; right: 10%; background: #d8d3ca; box-shadow: 0 0 0 5px rgba(243,240,234,0.05); }
-    .od-3 { bottom: 22%; left: 14%; }
-    .orbit-line {
-      position: absolute; height: 1px; background: rgba(243,240,234,0.08);
-      transform-origin: left center;
-    }
-    .oln-1 { top: 24%; left: 25%; width: 18%; transform: rotate(20deg); }
-    .oln-2 { bottom: 30%; right: 22%; width: 14%; transform: rotate(-25deg); }
+    .hero-shot-chrome .dot { width: 8px; height: 8px; border-radius: 50%; border: 1px solid rgba(243,240,234,0.18); }
+    .hero-shot-title { margin-left: 10px; font-size: 11px; color: var(--dim); letter-spacing: 0.02em; }
+    .hero-shot-frame img { width: 100%; height: auto; display: block; }
+    .hero-shot-caption { margin-top: 14px; font-size: 12px; color: var(--dim); letter-spacing: 0.01em; }
     /* Sections */
-    .section { padding: 112px 0; border-bottom: 1px solid var(--line); }
+    .section { padding: 104px 0; border-bottom: 1px solid var(--line); }
     .section-header { margin-bottom: 56px; max-width: 760px; }
     .section-header p { margin-top: 22px; font-size: 17px; line-height: 1.85; color: var(--muted); max-width: 640px; }
 
@@ -375,7 +332,7 @@
     /* Responsive */
     @media (max-width: 1080px) {
       .hero-grid { grid-template-columns: 1fr; gap: 32px; }
-      .hero-visual { justify-self: start; max-width: 460px; width: 100%; min-height: 340px; }
+      .hero-visual { justify-self: start; max-width: 720px; width: 100%; }
       .editions-grid { grid-template-columns: 1fr; border-bottom: 0; }
       .edition { border-right: 0; border-bottom: 1px solid var(--line); padding: 32px 0; }
       .edition:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -400,9 +357,9 @@
       :root { --pad: 22px; }
       .section { padding: 80px 0; }
       .hero { padding-top: 128px; padding-bottom: 72px; }
-      .hero-visual { min-height: 300px; max-width: 100%; }
-      .orbit-label small { display: none; }
-      .ol-2 { right: 0; }
+      .hero-visual { max-width: 100%; }
+      .hero-shot-frame { transform: none; }
+      .hero-shot-frame:hover { transform: none; }
       .privacy-point { grid-template-columns: 1fr; gap: 8px; }
       .closing { padding: 88px 0 80px; }
     }
@@ -410,12 +367,11 @@
       .hero-actions { flex-direction: column; align-items: flex-start; }
       .btn { width: 100%; justify-content: center; }
       .btn-ghost { width: auto; padding-left: 0; justify-content: flex-start; }
-      .hero-visual { min-height: 260px; }
-      .ol-4 { display: none; }
+      .hero-visual { max-width: 100%; }
     }
 
     /* Showcase */
-    .showcase { padding: 112px 0 120px; border-bottom: 1px solid var(--line); overflow: clip; }
+    .showcase { padding: 104px 0 112px; border-bottom: 1px solid var(--line); overflow: clip; }
     .showcase-reveal { opacity: 0; transform: translateY(18px); transition: opacity 700ms cubic-bezier(0.2,0.8,0.2,1), transform 700ms cubic-bezier(0.2,0.8,0.2,1); }
     .showcase-reveal.visible { opacity: 1; transform: translateY(0); }
     .showcase-header {
@@ -625,8 +581,8 @@
 
     /* Showcase selector */
     .showcase-controls {
-      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
-      margin: 0 0 28px;
+      display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+      margin: 0 0 24px;
     }
     .showcase-controls-label {
       font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
@@ -662,8 +618,8 @@
     .story-points li { font-size: 14px; line-height: 1.75; color: #cfcac2; padding-left: 16px; position: relative; }
     .story-points li::before { content: ""; position: absolute; left: 0; top: 0.8em; width: 5px; height: 1px; background: var(--accent); }
     .story-frame {
-      border: 1px solid rgba(243,240,234,0.12); border-radius: 10px; overflow: hidden;
-      background: #0f1113; box-shadow: 0 20px 60px rgba(0,0,0,0.32);
+      border: 1px solid rgba(243,240,234,0.10); border-radius: 8px; overflow: hidden;
+      background: #0f1113; box-shadow: 0 16px 44px rgba(0,0,0,0.26);
     }
     .story-frame img { width: 100%; height: auto; display: block; }
     .story-caption { margin-top: 12px; font-size: 12px; color: var(--dim); line-height: 1.7; }
@@ -723,7 +679,7 @@
       display: grid; grid-template-columns: 72px 180px 1fr auto; gap: 24px; align-items: center;
       padding: 22px 0; border-bottom: 1px solid var(--line);
     }
-    .dl-icon { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #d6d2ca; }
+    .dl-icon { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #cfcac2; background: rgba(255,255,255,0.015); }
     .dl-icon svg { width: 20px; height: 20px; }
     .dl-platform { font-size: 16px; color: var(--paper); font-weight: 500; }
     .dl-meta { font-size: 14px; line-height: 1.7; color: var(--muted); }
@@ -826,8 +782,8 @@
       html { scroll-behavior: auto; }
       .btn, .nav-links a, .nav-cta, .download-action svg, .btn-ghost .arrow,
       .desktop-frame, .phone-frame, .marker, .highlight, .callout p, .showcase-reveal,
-      .seg-btn, .screen-img, .dl-btn, .oss-link-action { transition: none; }
-      .desktop-frame:hover, .phone-frame:hover { transform: none; }
+      .seg-btn, .screen-img, .dl-btn, .oss-link-action, .hero-shot-frame { transition: none; }
+      .desktop-frame:hover, .phone-frame:hover, .hero-shot-frame:hover { transform: none; }
       .showcase-reveal { opacity: 1; transform: none; }
     }
   </style>
@@ -903,20 +859,15 @@
             </div>
           </div>
 
-          <div class="hero-visual" aria-hidden="true">
-            <div class="orbit"></div>
-            <div class="orbit-2"></div>
-            <div class="orbit-3"></div>
-            <div class="orbit-core"><span>LUNA</span></div>
-            <div class="orbit-dot od-1"></div>
-            <div class="orbit-dot od-2"></div>
-            <div class="orbit-dot od-3"></div>
-            <div class="orbit-line oln-1"></div>
-            <div class="orbit-line oln-2"></div>
-            <div class="orbit-label ol-1">Your documents<small>PDFs, notes, context</small></div>
-            <div class="orbit-label ol-2">Your model<small>local / server / BYOK</small></div>
-            <div class="orbit-label ol-3">Your pace<small>quiz, cards, review</small></div>
-            <div class="orbit-label ol-4">Your data<small>stored on your device</small></div>
+          <div class="hero-visual">
+            <div class="hero-shot-frame">
+              <div class="hero-shot-chrome" aria-hidden="true">
+                <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+                <span class="hero-shot-title">LUNA</span>
+              </div>
+              <img src="assets/luna-chat.png" alt="LUNA desktop app showing a document-grounded study conversation." width="2800" height="1720" loading="eager" fetchpriority="high" decoding="async">
+            </div>
+            <p class="hero-shot-caption">The real LUNA workspace.</p>
           </div>
         </div>
       </div>
@@ -967,6 +918,7 @@
           <button type="button" class="seg-btn active" data-view="chat" aria-pressed="true">Chat</button>
           <button type="button" class="seg-btn" data-view="documents" aria-pressed="false">Documents</button>
           <button type="button" class="seg-btn" data-view="study" aria-pressed="false">Study tools</button>
+          <button type="button" class="seg-btn" data-view="notes" aria-pressed="false">Notes</button>
           <button type="button" class="seg-btn" data-view="settings" aria-pressed="false">Settings</button>
         </div>
 
@@ -1532,6 +1484,17 @@
             ['Active practice', 'Turn material into quizzes and open questions to test what you actually understood.'],
             ['Built for recall', 'Flashcards and spaced review help important concepts stick over time.'],
             ['One workspace', 'Move between reading, asking, and practicing without switching apps.']
+          ]
+        },
+        notes: {
+          src: 'assets/luna-notes.png',
+          alt: 'LUNA desktop notes view showing saved study notes in the workspace.',
+          title: 'LUNA — Notes',
+          callouts: [
+            ['Notes in context', 'Keep notes close to the sessions and materials they came from.'],
+            ['A focused workspace', 'Write and review without bouncing between separate apps.'],
+            ['Part of the flow', 'Notes sit alongside chat, review, and study tools in the same interface.'],
+            ['Yours to keep', 'Local-first storage and backups keep your study data portable.']
           ]
         },
         settings: {
