@@ -3,45 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>LUNA — Learning Unified Neural Assistant</title>
-  <meta name="description" content="LUNA is an open-source, privacy-conscious AI study assistant. Study with your documents, your models, and your infrastructure — local, self-hosted, or BYOK.">
+  <title>LUNA — Study with AI, on your terms</title>
+  <meta name="description" content="LUNA is a free, open-source AI study assistant. Chat with your documents, generate quizzes and flashcards, and review with spaced repetition — locally, on your own server, or with your own API key.">
   <meta name="theme-color" content="#111315">
-  <meta property="og:title" content="LUNA — Your AI study companion, on your terms.">
-  <meta property="og:description" content="An open-source AI study assistant for students who want control over their data, models, and infrastructure.">
+  <meta property="og:title" content="LUNA — Study with AI, on your terms">
+  <meta property="og:description" content="A privacy-conscious AI study assistant for students. Local, self-hosted, or BYOK. No mandatory account.">
   <meta property="og:type" content="website">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23c9b79a' stroke-width='1.5'/%3E%3Ccircle cx='19' cy='13' r='7.5' fill='%23111315'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='10' fill='none' stroke='%23c9b79a' stroke-width='1.5'/%3E%3Ccircle cx='19.5' cy='12.5' r='7.5' fill='%23111315'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet">
   <style>
-    /* ===========================
-       TOKENS
-       =========================== */
     :root {
       --bg: #111315;
-      --bg-elev: #171a1d;
-      --bg-elev-2: #1c2024;
-      --bg-soft: #141719;
+      --bg-soft: #16191c;
+      --bg-elev: #1a1e22;
       --paper: #f3f0ea;
-      --paper-muted: #d8d3ca;
       --ink: #f3f0ea;
-      --ink-muted: #a8a49c;
-      --ink-dim: #7e7b75;
-      --line: rgba(243, 240, 234, 0.10);
-      --line-strong: rgba(243, 240, 234, 0.20);
-      --accent: #c9b79a; /* lunar brass */
-      --accent-soft: rgba(201, 183, 154, 0.12);
-      --accent-line: rgba(201, 183, 154, 0.32);
-      --ok: #8fae96;
+      --muted: #a8a49c;
+      --dim: #7e7b75;
+      --line: rgba(243,240,234,0.10);
+      --line-strong: rgba(243,240,234,0.22);
+      --accent: #c9b79a;
+      --accent-line: rgba(201,183,154,0.35);
       --max: 1240px;
       --pad: 32px;
-      --radius: 4px;
-      --transition: 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      --t: 220ms cubic-bezier(0.2,0.8,0.2,1);
     }
-
-    /* ===========================
-       RESET / BASE
-       =========================== */
     *, *::before, *::after { box-sizing: border-box; }
     html { scroll-behavior: smooth; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; }
     body {
@@ -55,1102 +43,242 @@
     }
     body::before {
       content: "";
-      position: fixed;
-      inset: 0;
+      position: fixed; inset: 0;
       background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
-      opacity: 0.55;
-      pointer-events: none;
-      mix-blend-mode: overlay;
-      z-index: 0;
+      opacity: 0.55; pointer-events: none; mix-blend-mode: overlay; z-index: 0;
     }
     a { color: inherit; text-decoration: none; }
     img, svg { display: block; }
     p, h1, h2, h3, h4, h5, h6 { margin: 0; }
     ul { margin: 0; padding: 0; list-style: none; }
     button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-    .sr-only {
-      position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
-      overflow: hidden; clip: rect(1px,1px,1px,1px); white-space: nowrap; border: 0;
-    }
-
-    /* ===========================
-       LAYOUT
-       =========================== */
+    .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(1px,1px,1px,1px); white-space: nowrap; border: 0; }
     .container { width: min(var(--max), calc(100% - 2 * var(--pad))); margin: 0 auto; position: relative; }
-    .section { padding: 112px 0; position: relative; }
-    .section-border { border-top: 1px solid var(--line); }
-    .grid { display: grid; gap: 32px; }
-
-    /* ===========================
-       TYPE
-       =========================== */
     .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-      font-size: 12px;
-      font-weight: 500;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
-      margin-bottom: 28px;
+      display: inline-flex; align-items: center; gap: 14px;
+      font-size: 12px; font-weight: 500; letter-spacing: 0.16em; text-transform: uppercase;
+      color: var(--muted); margin-bottom: 28px;
     }
-    .eyebrow::before {
-      content: "";
-      width: 28px;
-      height: 1px;
-      background: var(--accent);
-      flex: 0 0 auto;
-    }
+    .eyebrow::before { content: ""; width: 28px; height: 1px; background: var(--accent); flex: 0 0 auto; }
     .display {
       font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-      font-size: clamp(42px, 6.2vw, 88px);
-      line-height: 0.96;
-      letter-spacing: -0.035em;
-      font-weight: 400;
-      color: var(--paper);
+      font-size: clamp(44px, 7vw, 96px);
+      line-height: 0.94; letter-spacing: -0.04em; font-weight: 400; color: var(--paper);
       text-wrap: balance;
     }
-    .display em {
-      font-style: italic;
-      color: var(--accent);
-    }
+    .display em { font-style: italic; color: var(--accent); }
     h2 {
       font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
-      font-size: clamp(34px, 4.5vw, 60px);
-      line-height: 1.06;
-      letter-spacing: -0.03em;
-      font-weight: 400;
-      color: var(--paper);
-      text-wrap: balance;
+      font-size: clamp(34px, 4.8vw, 62px);
+      line-height: 1.04; letter-spacing: -0.03em; font-weight: 400; color: var(--paper); text-wrap: balance;
     }
-    h3 {
-      font-size: 18px;
-      line-height: 1.3;
-      font-weight: 500;
-      letter-spacing: -0.01em;
-      color: var(--paper);
-    }
-    .lead {
-      font-size: 18px;
-      line-height: 1.8;
-      color: var(--ink-muted);
-      max-width: 640px;
-    }
-    .body {
-      font-size: 15px;
-      line-height: 1.85;
-      color: var(--ink-muted);
-    }
-    .meta {
-      font-size: 12px;
-      line-height: 1.6;
-      letter-spacing: 0.06em;
-      color: var(--ink-dim);
-      text-transform: uppercase;
-    }
-    .serif { font-family: 'Newsreader', Georgia, 'Times New Roman', serif; }
+    h3 { font-size: 18px; line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; color: var(--paper); }
+    .lead { font-size: 19px; line-height: 1.8; color: var(--muted); max-width: 640px; }
+    .body { font-size: 15px; line-height: 1.85; color: var(--muted); }
+    .meta { font-size: 12px; line-height: 1.6; letter-spacing: 0.06em; color: var(--dim); text-transform: uppercase; }
 
-    /* ===========================
-       NAV
-       =========================== */
+    /* Nav */
     .nav {
-      position: fixed;
-      top: 0;
-      left: 0;
-      width: 100%;
-      z-index: 100;
-      padding: 0;
-      background: rgba(17, 19, 21, 0.82);
-      backdrop-filter: saturate(110%) blur(18px);
-      -webkit-backdrop-filter: saturate(110%) blur(18px);
+      position: fixed; top: 0; left: 0; width: 100%; z-index: 100;
+      background: rgba(17,19,21,0.84);
+      backdrop-filter: saturate(110%) blur(18px); -webkit-backdrop-filter: saturate(110%) blur(18px);
       border-bottom: 1px solid rgba(243,240,234,0.06);
-      transition: background var(--transition);
     }
     .nav-inner {
-      width: min(var(--max), calc(100% - 2 * var(--pad)));
-      margin: 0 auto;
-      min-height: 72px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
+      width: min(var(--max), calc(100% - 2 * var(--pad))); margin: 0 auto;
+      min-height: 72px; display: flex; align-items: center; justify-content: space-between; gap: 24px;
     }
-    .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 14px;
-      text-decoration: none;
-      flex: 0 0 auto;
-    }
-    .brand-mark {
-      width: 28px;
-      height: 28px;
-      color: var(--accent);
-      flex: 0 0 auto;
-    }
-    .brand-name {
-      font-size: 15px;
-      font-weight: 600;
-      letter-spacing: 0.22em;
-      color: var(--paper);
-      line-height: 1;
-      padding-top: 2px;
-    }
-    .min-w-0 { min-width: 0; }
-    .footer-mark { width: 24px; height: 24px; color: var(--accent); }
-    .brand-sub {
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      margin-top: 5px;
-      display: block;
-      font-weight: 400;
-    }
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 28px;
-      list-style: none;
-      margin: 0;
-      padding: 0;
-    }
-    .nav-links a {
-      font-size: 13px;
-      color: var(--ink-muted);
-      transition: color var(--transition);
-      letter-spacing: 0.01em;
-    }
+    .brand { display: inline-flex; align-items: center; gap: 14px; text-decoration: none; flex: 0 0 auto; }
+    .brand-mark { width: 28px; height: 28px; color: var(--accent); flex: 0 0 auto; }
+    .brand-name { font-size: 15px; font-weight: 600; letter-spacing: 0.22em; color: var(--paper); line-height: 1; padding-top: 2px; display: block; }
+    .brand-sub { font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin-top: 5px; display: block; font-weight: 400; }
+    .nav-links { display: flex; align-items: center; gap: 28px; list-style: none; margin: 0; padding: 0; }
+    .nav-links a { font-size: 13px; color: var(--muted); transition: color var(--t); letter-spacing: 0.01em; }
     .nav-links a:hover { color: var(--paper); }
-    .nav-right {
-      display: flex;
-      align-items: center;
-      gap: 24px;
-    }
+    .nav-right { display: flex; align-items: center; gap: 24px; }
     .nav-cta {
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--paper);
-      padding: 10px 18px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius);
-      transition: all var(--transition);
-      white-space: nowrap;
+      font-size: 13px; font-weight: 500; color: var(--paper); padding: 10px 18px;
+      border: 1px solid var(--line-strong); border-radius: 4px; transition: all var(--t); white-space: nowrap;
     }
-    .nav-cta:hover {
-      border-color: rgba(201,183,154,0.45);
-      background: rgba(201,183,154,0.06);
-    }
+    .nav-cta:hover { border-color: rgba(201,183,154,0.45); background: rgba(201,183,154,0.06); }
     .menu-toggle {
-      display: none;
-      width: 44px;
-      height: 44px;
-      align-items: center;
-      justify-content: center;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      color: var(--paper);
-      margin-left: auto;
+      display: none; width: 44px; height: 44px; align-items: center; justify-content: center;
+      border: 1px solid var(--line); border-radius: 4px; color: var(--paper); margin-left: auto;
     }
-    .mobile-menu {
-      display: none;
-      border-top: 1px solid var(--line);
-      padding: 20px 0 28px;
-    }
+    .mobile-menu { display: none; border-top: 1px solid var(--line); padding: 20px 0 28px; }
     .mobile-menu.open { display: block; }
-    .mobile-menu a {
-      display: block;
-      padding: 12px 0;
-      font-size: 15px;
-      color: var(--ink-muted);
-      border-bottom: 1px solid rgba(243,240,234,0.05);
-    }
+    .mobile-menu a { display: block; padding: 12px 0; font-size: 15px; color: var(--muted); border-bottom: 1px solid rgba(243,240,234,0.05); }
     .mobile-menu a:last-child { border-bottom: 0; }
-    .mobile-menu .mobile-cta {
-      display: inline-flex;
-      margin-top: 20px;
-      padding: 12px 20px;
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius);
-      color: var(--paper);
-    }
-    /* ===========================
-       BUTTONS
-       =========================== */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 24px;
-      font-size: 14px;
-      font-weight: 500;
-      letter-spacing: 0.005em;
-      border-radius: var(--radius);
-      border: 1px solid transparent;
-      transition: all var(--transition);
-      white-space: nowrap;
-      cursor: pointer;
-    }
-    .btn-primary {
-      background: var(--paper);
-      color: #111315;
-    }
-    .btn-primary:hover {
-      background: #ffffff;
-      transform: translateY(-1px);
-    }
-    .btn-secondary {
-      background: transparent;
-      color: var(--paper);
-      border-color: var(--line-strong);
-    }
-    .btn-secondary:hover {
-      border-color: rgba(243,240,234,0.4);
-      background: rgba(243,240,234,0.04);
-    }
-    .btn-ghost {
-      padding: 14px 0;
-      color: var(--ink-muted);
-      gap: 10px;
-    }
-    .btn-ghost:hover { color: var(--paper); }
-    .btn-ghost .arrow { transition: transform var(--transition); }
-    .btn-ghost:hover .arrow { transform: translateX(4px); }
-    .btn svg { flex: 0 0 auto; }
+    .mobile-menu .mobile-cta { display: inline-flex; margin-top: 20px; padding: 12px 20px; border: 1px solid var(--line-strong); border-radius: 4px; color: var(--paper); }
 
-    /* ===========================
-       HERO
-       =========================== */
+    /* Buttons */
+    .btn {
+      display: inline-flex; align-items: center; gap: 12px; padding: 15px 26px;
+      font-size: 14px; font-weight: 500; letter-spacing: 0.005em; border-radius: 4px;
+      border: 1px solid transparent; transition: all var(--t); white-space: nowrap; cursor: pointer;
+    }
+    .btn-primary { background: var(--paper); color: #111315; }
+    .btn-primary:hover { background: #fff; transform: translateY(-1px); }
+    .btn-secondary { background: transparent; color: var(--paper); border-color: var(--line-strong); }
+    .btn-secondary:hover { border-color: rgba(243,240,234,0.4); background: rgba(243,240,234,0.04); }
+    .btn-ghost { padding: 14px 0; color: var(--muted); gap: 10px; }
+    .btn-ghost:hover { color: var(--paper); }
+    .btn-ghost .arrow { transition: transform var(--t); }
+    .btn-ghost:hover .arrow { transform: translateX(4px); }
+
+    /* Hero */
     .hero {
-      padding-top: 152px;
-      padding-bottom: 0;
+      padding-top: 148px;
+      padding-bottom: 96px;
       position: relative;
+      border-bottom: 1px solid var(--line);
       overflow: clip;
     }
-    .hero-top {
+    .hero-grid {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-      gap: 48px;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 40px;
       align-items: end;
-      padding-bottom: 72px;
     }
-    .hero-copy { max-width: 760px; }
-    .hero .display { margin-bottom: 32px; }
-    .hero .lead { margin-bottom: 36px; max-width: 580px; }
-    .hero-actions {
-      display: flex;
-      align-items: center;
-      gap: 16px 28px;
-      flex-wrap: wrap;
+    .hero-copy { max-width: 820px; }
+    .hero .display { margin-bottom: 34px; }
+    .hero .lead { margin-bottom: 38px; max-width: 600px; }
+    .hero-actions { display: flex; align-items: center; gap: 16px 28px; flex-wrap: wrap; margin-bottom: 40px; }
+    .hero-proof {
+      display: flex; flex-wrap: wrap; gap: 12px 28px;
+      padding-top: 28px; border-top: 1px solid var(--line);
     }
-    .hero-aside {
-      justify-self: end;
-      width: min(420px, 100%);
-      padding-bottom: 10px;
-    }
-    .hero-aside p {
-      font-size: 14px;
-      line-height: 1.9;
-      color: var(--ink-muted);
-      margin: 0;
-      padding-left: 24px;
-      border-left: 1px solid var(--accent-line);
-    }
-    .hero-aside .meta { margin-bottom: 16px; display: block; padding-left: 24px; }
+    .proof-item { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; }
+    .proof-item::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; }
 
-    /* Product frame */
-    .product-frame {
+    /* Hero visual - abstract, NOT interface */
+    .hero-visual {
+      justify-self: end;
+      width: min(480px, 100%);
+      aspect-ratio: 1 / 1;
       position: relative;
-      border: 1px solid var(--line);
-      border-bottom: 0;
-      background: #0f1113;
-      border-radius: 10px 10px 0 0;
-      box-shadow: 0 32px 100px rgba(0,0,0,0.45), 0 2px 8px rgba(0,0,0,0.2);
-      overflow: hidden;
+      min-height: 360px;
     }
-    .product-frame::before {
-      content: "";
-      position: absolute;
-      top: -240px;
-      left: 15%;
-      width: 520px;
-      height: 520px;
-      background: radial-gradient(ellipse at center, rgba(201,183,154,0.18) 0%, rgba(201,183,154,0.0) 70%);
-      filter: blur(10px);
-      pointer-events: none;
-      z-index: 0;
-    }
-    .window-chrome {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--line);
-      background: rgba(255,255,255,0.018);
-      position: relative;
-      z-index: 1;
-    }
-    .chrome-dot {
-      width: 10px;
-      height: 10px;
+    .orbit {
+      position: absolute; inset: 0;
+      border: 1px solid rgba(243,240,234,0.09);
       border-radius: 50%;
-      border: 1px solid rgba(243,240,234,0.18);
-      background: transparent;
     }
-    .chrome-title {
-      margin-left: 14px;
-      font-size: 12px;
-      color: var(--ink-dim);
-      letter-spacing: 0.01em;
-    }
-    .chrome-spacer { flex: 1; }
-    .chrome-badge {
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      padding: 5px 10px;
-      border: 1px solid rgba(243,240,234,0.08);
-      border-radius: 3px;
-    }
-    .app {
-      display: grid;
-      grid-template-columns: 240px 1fr 260px;
-      min-height: 580px;
-      position: relative;
-      z-index: 1;
-      background: #131618;
-    }
-
-    /* App sidebar */
-    .app-sidebar {
-      border-right: 1px solid var(--line);
-      padding: 20px 16px;
-      background: #101214;
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-    }
-    .app-side-label {
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      padding: 0 8px;
-      margin-bottom: 12px;
-      display: block;
-    }
-    .app-doc {
-      display: flex;
-      align-items: flex-start;
-      gap: 12px;
-      padding: 10px 8px;
-      border-radius: 4px;
-      margin-bottom: 2px;
-    }
-    .app-doc.active { background: rgba(243,240,234,0.05); }
-    .app-doc-icon {
-      width: 28px;
-      height: 34px;
-      border: 1px solid rgba(243,240,234,0.14);
-      border-radius: 2px;
-      flex: 0 0 auto;
-      position: relative;
-      background: rgba(243,240,234,0.02);
-      margin-top: 2px;
-    }
-    .app-doc-icon::before {
-      content: "";
-      position: absolute;
-      top: 7px; left: 5px; right: 5px;
-      height: 1px; background: rgba(243,240,234,0.2);
-      box-shadow: 0 4px 0 rgba(243,240,234,0.12), 0 8px 0 rgba(243,240,234,0.08);
-    }
-    .app-doc-name {
-      font-size: 12px;
-      color: #d8d5ce;
-      line-height: 1.35;
-      display: block;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .app-doc-meta {
-      font-size: 10px;
-      color: var(--ink-dim);
-      margin-top: 3px;
-      display: block;
-    }
-    .app-side-divider {
-      height: 1px;
-      background: var(--line);
-      margin: 16px 0;
-    }
-    .app-tool {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 9px 8px;
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-    .app-tool svg { color: var(--ink-dim); flex: 0 0 auto; }
-    .app-tool.active { color: var(--paper); }
-    .app-tool.active svg { color: var(--accent); }
-    .app-sidebar-bottom {
-      margin-top: auto;
-      padding: 16px 8px 4px;
-      border-top: 1px solid var(--line);
-    }
-    .app-model {
-      font-size: 11px;
-      color: var(--ink-dim);
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .model-dot {
-      width: 6px; height: 6px; border-radius: 50%;
-      background: #8fae96;
-      box-shadow: 0 0 0 3px rgba(143,174,150,0.12);
-      flex: 0 0 auto;
-    }
-
-    /* App main chat */
-    .app-main {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      background: #141719;
-    }
-    .app-main-header {
-      padding: 16px 28px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      min-height: 56px;
-    }
-    .app-main-title {
-      font-size: 13px;
-      color: #d8d5ce;
-      font-weight: 500;
-    }
-    .app-main-header-right {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-    }
-    .app-context-pill {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .app-context-pill .dot {
-      width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
-    }
-    .app-messages {
-      padding: 32px 28px;
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      gap: 28px;
-    }
-    .msg { display: flex; flex-direction: column; gap: 8px; max-width: 720px; }
-    .msg.user { align-self: flex-end; align-items: flex-end; }
-    .msg-label {
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-    }
-    .msg.user .msg-label { color: #8c8881; }
-    .msg-bubble {
-      font-size: 14px;
-      line-height: 1.8;
-      color: #dddad3;
-    }
-    .msg.user .msg-bubble {
-      background: #23282c;
-      padding: 14px 18px;
-      border-radius: 10px 10px 2px 10px;
-      border: 1px solid rgba(243,240,234,0.06);
-      color: #e8e5de;
-    }
-    .msg.assistant .msg-bubble p { margin: 0 0 12px 0; }
-    .msg.assistant .msg-bubble p:last-of-type { margin-bottom: 0; }
-    .msg-bubble strong { color: #f0ede7; font-weight: 500; }
-    .citation {
-      display: inline-flex;
-      align-items: center;
-      font-size: 10px;
-      color: var(--accent);
-      border: 1px solid rgba(201,183,154,0.28);
-      padding: 2px 7px;
-      border-radius: 3px;
-      margin-left: 6px;
-      vertical-align: middle;
-      letter-spacing: 0.02em;
-      white-space: nowrap;
-    }
-    .msg-sources {
-      margin-top: 14px;
-      padding-top: 12px;
-      border-top: 1px solid rgba(243,240,234,0.06);
-      display: flex;
-      gap: 8px 16px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .msg-sources-label {
-      font-size: 10px;
-      color: var(--ink-dim);
-      text-transform: uppercase;
-      letter-spacing: 0.1em;
-    }
-    .msg-source {
-      font-size: 11px;
-      color: #a9a59d;
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .msg-source::before {
-      content: "";
-      width: 3px; height: 3px; border-radius: 50%; background: var(--accent);
-      flex: 0 0 auto;
-    }
-    .app-composer {
-      padding: 18px 28px 24px;
-      border-top: 1px solid var(--line);
-    }
-    .composer-box {
-      border: 1px solid rgba(243,240,234,0.12);
-      border-radius: 6px;
-      background: #101214;
-      padding: 14px 16px;
-      display: flex;
-      align-items: flex-end;
-      gap: 16px;
-    }
-    .composer-text {
-      flex: 1;
-      font-size: 13px;
-      color: #6f6d68;
-      line-height: 1.6;
-      padding: 6px 0;
-      min-width: 0;
-    }
-    .composer-send {
-      width: 34px;
-      height: 34px;
-      border-radius: 4px;
-      background: var(--paper);
-      color: #111315;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex: 0 0 auto;
-    }
-    .composer-meta {
-      margin-top: 10px;
-      display: flex;
-      justify-content: space-between;
-      gap: 16px;
-      font-size: 10px;
-      color: #6a6863;
-      letter-spacing: 0.02em;
-    }
-
-    /* App right panel */
-    .app-right {
-      border-left: 1px solid var(--line);
-      padding: 20px 18px;
-      background: #101214;
-      min-width: 0;
-    }
-    .app-panel-card {
-      padding: 16px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .app-panel-card:first-of-type { padding-top: 0; }
-    .app-panel-card:last-child { border-bottom: 0; }
-    .app-panel-title {
-      font-size: 12px;
-      color: #d8d5ce;
-      margin-bottom: 6px;
-      font-weight: 500;
-    }
-    .app-panel-desc {
-      font-size: 11px;
-      line-height: 1.75;
-      color: var(--ink-dim);
-      margin-bottom: 12px;
-    }
-    .app-panel-action {
-      font-size: 11px;
-      color: var(--paper);
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 0;
-      border-bottom: 1px solid rgba(243,240,234,0.2);
-    }
-    .app-flashcard {
-      margin-top: 14px;
-      padding: 14px;
-      background: rgba(243,240,234,0.03);
-      border: 1px solid rgba(243,240,234,0.06);
-      border-radius: 4px;
-    }
-    .app-flashcard-label {
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 8px;
-      display: block;
-    }
-    .app-flashcard-q {
-      font-size: 12px;
-      line-height: 1.7;
-      color: #d8d5ce;
-    }
-    /* ===========================
-       TRUST STRIP
-       =========================== */
-    .trust-strip {
-      padding: 28px 0;
-      border-top: 1px solid var(--line);
-      border-bottom: 1px solid var(--line);
-      background: #0f1113;
-    }
-    .trust-inner {
-      display: flex;
-      justify-content: space-between;
-      gap: 24px 40px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
-    .trust-item {
-      font-size: 13px;
-      color: var(--ink-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .trust-item svg { color: var(--accent); flex: 0 0 auto; }
-
-    /* ===========================
-       STATEMENT
-       =========================== */
-    .statement {
-      padding: 96px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .statement-inner {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 64px;
-      align-items: start;
-    }
-    .statement h2 { max-width: 700px; }
-    .statement-text {
-      padding-top: 10px;
-      max-width: 520px;
-    }
-    .statement-text p {
-      font-size: 16px;
-      line-height: 1.95;
-      color: var(--ink-muted);
-      margin: 0 0 20px 0;
-    }
-    .statement-text p:last-child { margin-bottom: 0; }
-
-    /* ===========================
-       FEATURE SECTIONS
-       =========================== */
-    .feature-index {
-      padding: 32px 0;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      gap: 12px 28px;
-      flex-wrap: wrap;
-    }
-    .feature-index a {
-      font-size: 12px;
-      color: var(--ink-dim);
-      letter-spacing: 0.02em;
-      transition: color var(--transition);
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .feature-index a:hover { color: var(--paper); }
-    .feature-index .num { color: var(--accent); font-variant-numeric: tabular-nums; }
-
-    .feature {
-      padding: 96px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .feature-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-      gap: 72px;
-      align-items: start;
-    }
-    .feature-grid.reverse { grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr); }
-    .feature-grid.reverse .feature-visual { order: -1; }
-    .feature-number {
-      font-size: 12px;
-      color: var(--accent);
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      display: block;
-      margin-bottom: 24px;
-      font-variant-numeric: tabular-nums;
-    }
-    .feature h2 {
-      font-size: clamp(32px, 3.8vw, 52px);
-      margin-bottom: 24px;
-      max-width: 560px;
-    }
-    .feature-desc {
-      font-size: 16px;
-      line-height: 1.95;
-      color: var(--ink-muted);
-      max-width: 480px;
-      margin-bottom: 28px;
-    }
-    .feature-points {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .feature-points li {
-      font-size: 14px;
-      line-height: 1.75;
-      color: #cfcac2;
-      padding-left: 18px;
-      position: relative;
-    }
-    .feature-points li::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0.7em;
-      width: 6px;
-      height: 1px;
-      background: var(--accent);
-    }
-    .feature-visual {
-      min-width: 0;
-    }
-
-    /* Visual panels */
-    .visual-panel {
-      border: 1px solid var(--line);
-      background: #101214;
-      border-radius: 6px;
-      overflow: hidden;
-      box-shadow: 0 16px 50px rgba(0,0,0,0.25);
-    }
-    .visual-panel-header {
-      padding: 14px 20px;
-      border-bottom: 1px solid var(--line);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      background: rgba(255,255,255,0.015);
-    }
-    .visual-panel-title {
-      font-size: 11px;
-      color: var(--ink-muted);
-      letter-spacing: 0.04em;
-    }
-    .visual-panel-tag {
-      font-size: 10px;
-      color: var(--ink-dim);
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-    }
-    .visual-panel-body { padding: 24px; }
-
-    /* Document chat visual */
-    .doc-chat { display: flex; flex-direction: column; gap: 20px; }
-    .doc-chat-msg { max-width: 88%; }
-    .doc-chat-msg.user { align-self: flex-end; }
-    .doc-chat-msg .who {
-      font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
-      color: var(--ink-dim); margin-bottom: 8px; display: block;
-    }
-    .doc-chat-msg.user .who { text-align: right; }
-    .doc-chat-bubble {
-      font-size: 13px;
-      line-height: 1.8;
-      color: #d8d5ce;
-    }
-    .doc-chat-msg.user .doc-chat-bubble {
-      background: #202528;
-      padding: 12px 16px;
-      border-radius: 8px 8px 2px 8px;
-      border: 1px solid rgba(243,240,234,0.06);
-    }
-    .doc-chat-ref {
-      margin-top: 14px;
-      padding: 12px 14px;
-      border-left: 2px solid var(--accent-line);
-      background: rgba(201,183,154,0.04);
-      font-size: 12px;
-      line-height: 1.75;
-      color: #bebab6;
-    }
-    .doc-chat-ref .ref-label {
-      font-size: 9px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--accent);
-      display: block;
-      margin-bottom: 6px;
-    }
-
-    /* Local visual */
-    .local-diagram { padding: 8px 0; }
-    .local-row {
-      display: grid;
-      grid-template-columns: 1fr auto 1fr auto 1fr;
-      gap: 16px;
-      align-items: center;
-      margin-bottom: 28px;
-    }
-    .local-node {
-      padding: 20px 18px;
-      border: 1px solid var(--line);
-      border-radius: 4px;
-      background: rgba(243,240,234,0.02);
-      min-width: 0;
-    }
-    .local-node.primary { border-color: rgba(201,183,154,0.28); background: rgba(201,183,154,0.04); }
-    .local-node-label {
-      font-size: 9px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      margin-bottom: 8px;
-      display: block;
-    }
-    .local-node-title {
-      font-size: 14px;
-      color: var(--paper);
-      margin-bottom: 4px;
-      font-weight: 500;
-    }
-    .local-node-desc { font-size: 11px; color: var(--ink-dim); line-height: 1.6; }
-    .local-arrow { color: #5a5855; font-size: 18px; text-align: center; }
-    .local-note {
-      font-size: 12px;
-      line-height: 1.8;
-      color: var(--ink-muted);
-      padding: 16px 0 0;
-      border-top: 1px solid var(--line);
-      display: flex;
-      gap: 10px;
-      align-items: flex-start;
-    }
-    .local-note svg { color: var(--ok); flex: 0 0 auto; margin-top: 2px; }
-
-    /* Quiz visual */
-    .quiz-visual { display: flex; flex-direction: column; gap: 0; }
-    .quiz-q {
-      font-size: 14px;
-      line-height: 1.75;
-      color: #e3e0d9;
-      margin-bottom: 18px;
-      padding-bottom: 18px;
-      border-bottom: 1px solid var(--line);
-    }
-    .quiz-q .q-label {
-      font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase;
-      color: var(--ink-dim); display: block; margin-bottom: 10px;
-    }
-    .quiz-option {
-      padding: 12px 14px;
-      border: 1px solid rgba(243,240,234,0.08);
-      border-radius: 4px;
-      margin-bottom: 8px;
-      font-size: 13px;
-      color: #cfcac2;
-      display: flex;
-      gap: 14px;
-      align-items: flex-start;
-      line-height: 1.7;
-    }
-    .quiz-option .letter { color: var(--ink-dim); font-variant-numeric: tabular-nums; flex: 0 0 auto; min-width: 14px; }
-    .quiz-option.correct {
-      border-color: rgba(143,174,150,0.35);
-      background: rgba(143,174,150,0.06);
-      color: #dce6de;
-    }
-    .quiz-option.correct .letter { color: var(--ok); }
-    .quiz-explanation {
-      margin-top: 14px;
-      padding: 14px 16px;
-      background: rgba(243,240,234,0.02);
-      border-radius: 4px;
-      font-size: 12px;
-      line-height: 1.8;
-      color: var(--ink-muted);
-    }
-    .quiz-explanation strong { color: #d6d2ca; font-weight: 500; }
-
-    /* SRS visual */
-    .srs-visual { display: flex; flex-direction: column; gap: 20px; }
-    .srs-card {
-      padding: 32px 28px;
-      border: 1px solid rgba(243,240,234,0.1);
-      border-radius: 6px;
-      background: rgba(243,240,234,0.02);
-      text-align: center;
-      min-height: 180px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      align-items: center;
-    }
-    .srs-card-label {
-      font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase;
-      color: var(--accent); margin-bottom: 16px; display: block;
-    }
-    .srs-card-text {
-      font-family: 'Newsreader', Georgia, serif;
-      font-size: 24px;
-      line-height: 1.45;
-      color: var(--paper);
-      max-width: 420px;
-    }
-    .srs-card-sub {
-      margin-top: 16px;
-      font-size: 12px;
-      color: var(--ink-dim);
-    }
-    .srs-actions {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-    }
-    .srs-action {
-      padding: 12px 8px;
-      border: 1px solid rgba(243,240,234,0.1);
-      border-radius: 4px;
-      text-align: center;
-      background: transparent;
-    }
-    .srs-action-name {
-      font-size: 12px;
-      color: #d8d5ce;
-      display: block;
-      margin-bottom: 4px;
-    }
-    .srs-action-time { font-size: 10px; color: var(--ink-dim); }
-    .srs-action.good { border-color: rgba(143,174,150,0.3); background: rgba(143,174,150,0.04); }
-    .srs-action.good .srs-action-name { color: #c8daca; }
-
-    /* Platform visual */
-    .platform-visual { padding: 8px 4px; }
-    .platform-row {
-      display: grid;
-      grid-template-columns: 140px 1fr auto;
-      gap: 24px;
-      align-items: center;
-      padding: 18px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .platform-row:last-child { border-bottom: 0; }
-    .platform-name {
-      font-size: 14px;
-      color: var(--paper);
-      font-weight: 500;
-    }
-    .platform-desc { font-size: 12px; color: var(--ink-muted); line-height: 1.7; }
-    .platform-tag {
-      font-size: 10px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-dim);
-      padding: 6px 10px;
-      border: 1px solid rgba(243,240,234,0.08);
-      border-radius: 3px;
-      white-space: nowrap;
-    }
-
-    /* Backup visual */
-    .backup-visual { padding: 8px 0; }
-    .backup-file {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      padding: 18px 20px;
-      border: 1px solid rgba(201,183,154,0.25);
-      border-radius: 4px;
-      background: rgba(201,183,154,0.04);
-      margin-bottom: 24px;
-    }
-    .backup-file-icon {
-      width: 36px; height: 44px;
+    .orbit-2 {
+      position: absolute; inset: 13%;
+      border: 1px solid rgba(243,240,234,0.07);
+      border-radius: 50%;
+    }
+    .orbit-3 {
+      position: absolute; inset: 28%;
+      border: 1px solid rgba(201,183,154,0.22);
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 35% 35%, rgba(201,183,154,0.10), transparent 65%);
+    }
+    .orbit-core {
+      position: absolute; inset: 42%;
       border: 1px solid rgba(201,183,154,0.35);
-      border-radius: 3px;
+      border-radius: 50%;
+      background: radial-gradient(ellipse at 35% 35%, rgba(201,183,154,0.18), rgba(201,183,154,0.04));
       display: flex; align-items: center; justify-content: center;
-      font-size: 10px; color: var(--accent); font-weight: 600;
-      flex: 0 0 auto;
-      background: rgba(201,183,154,0.06);
     }
-    .backup-file-name { font-size: 13px; color: var(--paper); display: block; margin-bottom: 4px; }
-    .backup-file-meta { font-size: 11px; color: var(--ink-dim); }
-    .backup-items { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 24px; }
-    .backup-item {
-      font-size: 12px;
-      color: #cfcac2;
-      display: flex;
-      align-items: center;
-      gap: 10px;
+    .orbit-core span {
+      font-family: 'Newsreader', Georgia, serif;
+      font-size: clamp(20px, 2.8vw, 34px);
+      letter-spacing: 0.18em;
+      color: var(--paper);
+      padding-left: 0.18em;
     }
-    .backup-item::before {
-      content: "";
-      width: 12px; height: 1px; background: rgba(243,240,234,0.2); flex: 0 0 auto;
+    .orbit-label {
+      position: absolute;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #b8b3ab;
+      background: #111315;
+      padding: 8px 12px;
+      white-space: nowrap;
     }
-    /* ===========================
-       EDITIONS
-       =========================== */
-    .editions { padding: 112px 0; border-bottom: 1px solid var(--line); }
-    .editions-header {
-      display: grid;
-      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-      gap: 48px;
-      align-items: end;
-      margin-bottom: 56px;
+    .orbit-label small {
+      display: block;
+      font-size: 10px;
+      color: var(--dim);
+      letter-spacing: 0.02em;
+      text-transform: none;
+      margin-top: 4px;
     }
-    .editions-header p {
-      font-size: 16px;
-      line-height: 1.9;
-      color: var(--ink-muted);
-      max-width: 560px;
-      justify-self: end;
+    .ol-1 { top: 6%; left: 8%; }
+    .ol-2 { top: 18%; right: -2%; }
+    .ol-3 { bottom: 18%; right: 2%; }
+    .ol-4 { bottom: 8%; left: 6%; }
+    .orbit-dot {
+      position: absolute; width: 7px; height: 7px; border-radius: 50%;
+      background: var(--accent); box-shadow: 0 0 0 5px rgba(201,183,154,0.08);
     }
-    .editions-grid {
+    .od-1 { top: 13%; left: 48%; }
+    .od-2 { top: 46%; right: 10%; background: #d8d3ca; box-shadow: 0 0 0 5px rgba(243,240,234,0.05); }
+    .od-3 { bottom: 22%; left: 14%; }
+    .orbit-line {
+      position: absolute; height: 1px; background: rgba(243,240,234,0.08);
+      transform-origin: left center;
+    }
+    .oln-1 { top: 24%; left: 25%; width: 18%; transform: rotate(20deg); }
+    .oln-2 { bottom: 30%; right: 22%; width: 14%; transform: rotate(-25deg); }
+    /* Sections */
+    .section { padding: 112px 0; border-bottom: 1px solid var(--line); }
+    .section-header { margin-bottom: 56px; max-width: 760px; }
+    .section-header p { margin-top: 22px; font-size: 17px; line-height: 1.85; color: var(--muted); max-width: 640px; }
+
+    /* Value props */
+    .value-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0;
       border-top: 1px solid var(--line);
       border-bottom: 1px solid var(--line);
+    }
+    .value-item {
+      padding: 32px 32px 32px 0;
+      margin-right: 32px;
+      border-right: 1px solid var(--line);
+    }
+    .value-item:last-child { border-right: 0; margin-right: 0; padding-right: 0; padding-left: 32px; }
+    .value-item:nth-child(2) { padding-left: 32px; padding-right: 32px; }
+    .value-num {
+      font-size: 12px; color: var(--accent); letter-spacing: 0.12em; text-transform: uppercase;
+      display: block; margin-bottom: 18px; font-variant-numeric: tabular-nums;
+    }
+    .value-item h3 { margin-bottom: 12px; font-size: 22px; font-family: 'Newsreader', Georgia, serif; font-weight: 400; letter-spacing: -0.01em; }
+    .value-item p { font-size: 15px; line-height: 1.85; color: var(--muted); max-width: 340px; }
+
+    /* Features */
+    .feature-list { display: flex; flex-direction: column; }
+    .feature-row {
+      display: grid;
+      grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+      gap: 40px;
+      padding: 34px 0;
+      border-top: 1px solid var(--line);
+      align-items: start;
+    }
+    .feature-row:last-child { border-bottom: 1px solid var(--line); }
+    .feature-name {
+      display: flex; gap: 20px; align-items: flex-start;
+    }
+    .feature-num {
+      font-size: 12px; color: var(--accent); letter-spacing: 0.1em; font-variant-numeric: tabular-nums;
+      min-width: 28px; padding-top: 4px;
+    }
+    .feature-name h3 {
+      font-size: 24px; font-family: 'Newsreader', Georgia, serif; font-weight: 400;
+      letter-spacing: -0.01em; line-height: 1.2;
+    }
+    .feature-desc { font-size: 15px; line-height: 1.9; color: var(--muted); max-width: 620px; }
+
+    /* Control / Editions */
+    .editions-grid {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
     }
     .edition {
       padding: 36px 36px 40px;
@@ -1158,364 +286,96 @@
       min-width: 0;
     }
     .edition:last-child { border-right: 0; }
-    .edition-label {
-      font-size: 11px;
-      letter-spacing: 0.16em;
-      text-transform: uppercase;
-      color: var(--accent);
-      display: block;
-      margin-bottom: 20px;
-    }
+    .edition-label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 20px; }
     .edition h3 {
-      font-family: 'Newsreader', Georgia, serif;
-      font-size: 36px;
-      font-weight: 400;
-      letter-spacing: -0.02em;
-      color: var(--paper);
-      margin-bottom: 10px;
-      line-height: 1.1;
+      font-family: 'Newsreader', Georgia, serif; font-size: 38px; font-weight: 400;
+      letter-spacing: -0.02em; color: var(--paper); margin-bottom: 10px; line-height: 1.1;
     }
-    .edition-tagline {
-      font-size: 14px;
-      color: #d0ccc4;
-      margin-bottom: 24px;
-      line-height: 1.6;
-    }
-    .edition-desc {
-      font-size: 14px;
-      line-height: 1.85;
-      color: var(--ink-muted);
-      margin-bottom: 28px;
-      min-height: 78px;
-    }
-    .edition-list {
-      list-style: none;
-      padding: 0;
-      margin: 0;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-    .edition-list li {
-      font-size: 13px;
-      line-height: 1.7;
-      color: #c8c4bc;
-      padding-left: 16px;
-      position: relative;
-    }
-    .edition-list li::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      top: 0.75em;
-      width: 5px;
-      height: 1px;
-      background: #7a7772;
-    }
-    .edition-best {
-      margin-top: 28px;
-      padding-top: 20px;
-      border-top: 1px solid var(--line);
-      font-size: 12px;
-      line-height: 1.75;
-      color: var(--ink-dim);
-    }
+    .edition-tagline { font-size: 14px; color: #d0ccc4; margin-bottom: 24px; line-height: 1.6; }
+    .edition-desc { font-size: 14px; line-height: 1.85; color: var(--muted); margin-bottom: 28px; min-height: 78px; }
+    .edition-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 12px; }
+    .edition-list li { font-size: 13px; line-height: 1.7; color: #c8c4bc; padding-left: 16px; position: relative; }
+    .edition-list li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 5px; height: 1px; background: #7a7772; }
+    .edition-best { margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 12px; line-height: 1.75; color: var(--dim); }
     .edition-best strong { color: #b8b4ac; font-weight: 500; }
 
-    /* ===========================
-       PRIVACY
-       =========================== */
-    .privacy { padding: 112px 0; border-bottom: 1px solid var(--line); }
+    /* Privacy */
     .privacy-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
-      gap: 72px;
-      align-items: start;
+      display: grid; grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+      gap: 72px; align-items: start;
     }
-    .privacy-lead {
-      margin-top: 28px;
-      font-size: 16px;
-      line-height: 1.95;
-      color: var(--ink-muted);
-      max-width: 440px;
-    }
-    .privacy-points {
-      display: flex;
-      flex-direction: column;
-      gap: 0;
-      border-top: 1px solid var(--line);
-    }
-    .privacy-point {
-      display: grid;
-      grid-template-columns: 180px 1fr;
-      gap: 24px;
-      padding: 24px 0;
-      border-bottom: 1px solid var(--line);
-      align-items: start;
-    }
-    .privacy-point h3 {
-      font-size: 14px;
-      font-weight: 500;
-      color: var(--paper);
-      line-height: 1.5;
-    }
-    .privacy-point p {
-      font-size: 14px;
-      line-height: 1.85;
-      color: var(--ink-muted);
-      margin: 0;
-    }
-    .privacy-note {
-      margin-top: 24px;
-      padding: 16px 0 0;
-      font-size: 12px;
-      line-height: 1.85;
-      color: var(--ink-dim);
-      max-width: 640px;
-    }
+    .privacy-lead { margin-top: 28px; font-size: 16px; line-height: 1.95; color: var(--muted); max-width: 440px; }
+    .privacy-points { display: flex; flex-direction: column; gap: 0; border-top: 1px solid var(--line); }
+    .privacy-point { display: grid; grid-template-columns: 180px 1fr; gap: 24px; padding: 24px 0; border-bottom: 1px solid var(--line); align-items: start; }
+    .privacy-point h3 { font-size: 14px; font-weight: 500; color: var(--paper); line-height: 1.5; }
+    .privacy-point p { font-size: 14px; line-height: 1.85; color: var(--muted); margin: 0; }
+    .privacy-note { margin-top: 24px; font-size: 12px; line-height: 1.85; color: var(--dim); max-width: 640px; }
     .privacy-note strong { color: #b0aca4; font-weight: 500; }
 
-    /* ===========================
-       DOWNLOADS
-       =========================== */
-    .downloads { padding: 112px 0; border-bottom: 1px solid var(--line); }
-    .downloads-header {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-      gap: 48px;
-      align-items: end;
-      margin-bottom: 48px;
-    }
-    .downloads-header p {
-      font-size: 16px;
-      line-height: 1.9;
-      color: var(--ink-muted);
-      max-width: 520px;
-      justify-self: end;
-    }
+    /* Download */
+    .downloads-header { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: end; margin-bottom: 48px; }
+    .downloads-header p { font-size: 16px; line-height: 1.9; color: var(--muted); max-width: 520px; justify-self: end; margin-top: 0; }
     .download-list { border-top: 1px solid var(--line); }
     .download-row {
-      display: grid;
-      grid-template-columns: 200px 1fr auto;
-      gap: 32px;
-      align-items: center;
-      padding: 22px 0;
-      border-bottom: 1px solid var(--line);
-      transition: background var(--transition);
+      display: grid; grid-template-columns: 200px 1fr auto; gap: 32px; align-items: center;
+      padding: 22px 0; border-bottom: 1px solid var(--line); transition: background var(--t);
     }
     .download-row:hover { background: rgba(243,240,234,0.015); }
-    .download-platform {
-      font-size: 16px;
-      color: var(--paper);
-      font-weight: 500;
-      letter-spacing: -0.01em;
-    }
-    .download-info {
-      font-size: 14px;
-      line-height: 1.7;
-      color: var(--ink-muted);
-    }
-    .download-info span { color: var(--ink-dim); }
-    .download-action {
-      font-size: 13px;
-      color: var(--ink-muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      padding: 10px 0;
-      white-space: nowrap;
-      transition: color var(--transition);
-    }
+    .download-platform { font-size: 16px; color: var(--paper); font-weight: 500; letter-spacing: -0.01em; }
+    .download-info { font-size: 14px; line-height: 1.7; color: var(--muted); }
+    .download-info span { color: var(--dim); }
+    .download-action { font-size: 13px; color: var(--muted); display: inline-flex; align-items: center; gap: 10px; padding: 10px 0; white-space: nowrap; transition: color var(--t); }
     .download-row:hover .download-action { color: var(--paper); }
-    .download-action svg { transition: transform var(--transition); }
+    .download-action svg { transition: transform var(--t); }
     .download-row:hover .download-action svg { transform: translateX(4px); }
-    .downloads-footnote {
-      margin-top: 24px;
-      font-size: 13px;
-      line-height: 1.8;
-      color: var(--ink-dim);
-    }
-    .downloads-footnote a {
-      color: #b8b4ac;
-      text-decoration: underline;
-      text-decoration-color: rgba(243,240,234,0.25);
-      text-underline-offset: 3px;
-    }
+    .downloads-footnote { margin-top: 24px; font-size: 13px; line-height: 1.8; color: var(--dim); }
+    .downloads-footnote a { color: #b8b4ac; text-decoration: underline; text-decoration-color: rgba(243,240,234,0.25); text-underline-offset: 3px; }
     .downloads-footnote a:hover { color: var(--paper); }
 
-    /* ===========================
-       FAQ
-       =========================== */
-    .faq { padding: 112px 0; border-bottom: 1px solid var(--line); }
-    .faq-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr);
-      gap: 72px;
-      align-items: start;
-    }
-    .faq-intro p {
-      margin-top: 24px;
-      font-size: 15px;
-      line-height: 1.9;
-      color: var(--ink-muted);
-      max-width: 360px;
-    }
+    /* FAQ */
+    .faq-grid { display: grid; grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); gap: 72px; align-items: start; }
+    .faq-intro p { margin-top: 24px; font-size: 15px; line-height: 1.9; color: var(--muted); max-width: 360px; }
     .faq-list { border-top: 1px solid var(--line); }
     .faq-item { border-bottom: 1px solid var(--line); }
     .faq-item summary {
-      padding: 22px 0;
-      font-size: 15px;
-      line-height: 1.6;
-      color: #e4e1da;
-      cursor: pointer;
-      list-style: none;
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 24px;
-      transition: color var(--transition);
+      padding: 22px 0; font-size: 15px; line-height: 1.6; color: #e4e1da;
+      cursor: pointer; list-style: none; display: flex; align-items: flex-start;
+      justify-content: space-between; gap: 24px; transition: color var(--t);
     }
     .faq-item summary::-webkit-details-marker { display: none; }
     .faq-item summary:hover { color: var(--paper); }
-    .faq-item summary::after {
-      content: "+";
-      font-size: 18px;
-      line-height: 1.4;
-      color: var(--ink-dim);
-      flex: 0 0 auto;
-      font-weight: 300;
-    }
+    .faq-item summary::after { content: "+"; font-size: 18px; line-height: 1.4; color: var(--dim); flex: 0 0 auto; font-weight: 300; }
     .faq-item[open] summary::after { content: "−"; }
-    .faq-answer {
-      padding: 0 40px 26px 0;
-    }
-    .faq-answer p {
-      font-size: 14px;
-      line-height: 1.9;
-      color: var(--ink-muted);
-      margin: 0;
-    }
-    .faq-answer a {
-      color: #d0ccc4;
-      text-decoration: underline;
-      text-decoration-color: rgba(243,240,234,0.25);
-      text-underline-offset: 3px;
-    }
+    .faq-answer { padding: 0 40px 26px 0; }
+    .faq-answer p { font-size: 14px; line-height: 1.9; color: var(--muted); margin: 0; }
+    .faq-answer a { color: #d0ccc4; text-decoration: underline; text-decoration-color: rgba(243,240,234,0.25); text-underline-offset: 3px; }
     .faq-answer a:hover { color: var(--paper); }
 
-    /* ===========================
-       CLOSING CTA
-       =========================== */
-    .closing {
-      padding: 120px 0 112px;
-      border-bottom: 1px solid var(--line);
-    }
-    .closing-inner {
-      max-width: 980px;
-    }
-    .closing h2 {
-      font-size: clamp(38px, 5.5vw, 76px);
-      line-height: 1.02;
-      margin-bottom: 28px;
-      max-width: 900px;
-    }
-    .closing p {
-      font-size: 18px;
-      line-height: 1.85;
-      color: var(--ink-muted);
-      max-width: 580px;
-      margin-bottom: 36px;
-    }
-    .closing-actions {
-      display: flex;
-      gap: 16px 28px;
-      flex-wrap: wrap;
-      align-items: center;
-    }
+    /* Closing */
+    .closing { padding: 120px 0 112px; border-bottom: 1px solid var(--line); }
+    .closing-inner { max-width: 980px; }
+    .closing h2 { font-size: clamp(38px, 5.5vw, 76px); line-height: 1.02; margin-bottom: 28px; max-width: 920px; }
+    .closing p { font-size: 18px; line-height: 1.85; color: var(--muted); max-width: 580px; margin-bottom: 36px; }
+    .closing-actions { display: flex; gap: 16px 28px; flex-wrap: wrap; align-items: center; }
 
-    /* ===========================
-       FOOTER
-       =========================== */
-    .footer {
-      padding: 44px 0 52px;
-    }
-    .footer-top {
-      display: flex;
-      justify-content: space-between;
-      gap: 40px;
-      align-items: flex-start;
-      flex-wrap: wrap;
-      margin-bottom: 36px;
-    }
-    .footer-brand {
-      display: flex;
-      align-items: flex-start;
-      gap: 14px;
-    }
-    .footer-brand .brand-mark { margin-top: 2px; }
-    .footer-brand-name {
-      font-size: 14px;
-      font-weight: 600;
-      letter-spacing: 0.2em;
-      color: var(--paper);
-      display: block;
-    }
-    .footer-brand-tag {
-      font-size: 12px;
-      color: var(--ink-dim);
-      margin-top: 6px;
-      display: block;
-      line-height: 1.7;
-    }
-    .footer-links {
-      display: flex;
-      gap: 14px 28px;
-      flex-wrap: wrap;
-      list-style: none;
-      padding: 0;
-      margin: 0;
-    }
-    .footer-links a {
-      font-size: 13px;
-      color: var(--ink-muted);
-      transition: color var(--transition);
-    }
+    /* Footer */
+    .footer { padding: 44px 0 52px; }
+    .footer-top { display: flex; justify-content: space-between; gap: 40px; align-items: flex-start; flex-wrap: wrap; margin-bottom: 36px; }
+    .footer-brand { display: flex; align-items: flex-start; gap: 14px; }
+    .footer-mark { width: 24px; height: 24px; color: var(--accent); }
+    .footer-brand-name { font-size: 14px; font-weight: 600; letter-spacing: 0.2em; color: var(--paper); display: block; }
+    .footer-brand-tag { font-size: 12px; color: var(--dim); margin-top: 6px; display: block; line-height: 1.7; }
+    .footer-links { display: flex; gap: 14px 28px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; }
+    .footer-links a { font-size: 13px; color: var(--muted); transition: color var(--t); }
     .footer-links a:hover { color: var(--paper); }
-    .footer-bottom {
-      padding-top: 28px;
-      border-top: 1px solid var(--line);
-      display: flex;
-      justify-content: space-between;
-      gap: 24px;
-      flex-wrap: wrap;
-    }
-    .footer-note {
-      font-size: 12px;
-      line-height: 1.8;
-      color: var(--ink-dim);
-      max-width: 720px;
-      margin: 0;
-    }
-    .footer-copy {
-      font-size: 12px;
-      color: var(--ink-dim);
-    }
-    /* ===========================
-       RESPONSIVE
-       =========================== */
-    @media (max-width: 1180px) {
-      .app { grid-template-columns: 220px 1fr; }
-      .app-right { display: none; }
-    }
-    @media (max-width: 1020px) {
-      .hero-top { grid-template-columns: 1fr; gap: 28px; padding-bottom: 56px; }
-      .hero-aside { justify-self: start; max-width: 640px; padding-bottom: 0; }
-      .statement-inner { grid-template-columns: 1fr; gap: 28px; }
-      .feature-grid,
-      .feature-grid.reverse { grid-template-columns: 1fr; gap: 40px; }
-      .feature-grid.reverse .feature-visual { order: 0; }
-      .editions-header { grid-template-columns: 1fr; gap: 24px; }
-      .editions-header p { justify-self: start; }
+    .footer-bottom { padding-top: 28px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; }
+    .footer-note { font-size: 12px; line-height: 1.8; color: var(--dim); max-width: 720px; margin: 0; }
+    .footer-copy { font-size: 12px; color: var(--dim); }
+
+    /* Responsive */
+    @media (max-width: 1080px) {
+      .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+      .hero-visual { justify-self: start; max-width: 460px; width: 100%; min-height: 340px; }
       .editions-grid { grid-template-columns: 1fr; border-bottom: 0; }
       .edition { border-right: 0; border-bottom: 1px solid var(--line); padding: 32px 0; }
       .edition:last-child { border-bottom: 0; padding-bottom: 0; }
@@ -1529,56 +389,32 @@
     @media (max-width: 860px) {
       .nav-links, .nav-right .nav-cta { display: none; }
       .menu-toggle { display: inline-flex; }
-      .app { grid-template-columns: 1fr; min-height: auto; }
-      .app-sidebar { display: none; }
-      .app-messages { padding: 24px 20px; }
-      .app-composer { padding: 16px 20px 20px; }
-      .composer-meta { display: none; }
-      .local-row { grid-template-columns: 1fr; gap: 10px; }
-      .local-arrow { transform: rotate(90deg); padding: 2px 0; }
-      .platform-row { grid-template-columns: 1fr; gap: 8px; align-items: start; }
-      .platform-tag { justify-self: start; }
+      .value-grid { grid-template-columns: 1fr; }
+      .value-item, .value-item:nth-child(2), .value-item:last-child { padding: 28px 0; margin: 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .value-item:last-child { border-bottom: 0; }
+      .feature-row { grid-template-columns: 1fr; gap: 12px; }
       .download-row { grid-template-columns: 1fr; gap: 8px; align-items: start; }
       .download-action { padding: 6px 0; }
     }
     @media (max-width: 680px) {
       :root { --pad: 22px; }
       .section { padding: 80px 0; }
-      .hero { padding-top: 128px; }
-      .display { font-size: clamp(42px, 11vw, 72px); }
-      .trust-inner { flex-direction: column; align-items: flex-start; gap: 16px; }
-      .feature { padding: 72px 0; }
+      .hero { padding-top: 128px; padding-bottom: 72px; }
+      .hero-visual { min-height: 300px; max-width: 100%; }
+      .orbit-label small { display: none; }
+      .ol-2 { right: 0; }
       .privacy-point { grid-template-columns: 1fr; gap: 8px; }
-      .editions { padding: 80px 0; }
-      .privacy { padding: 80px 0; }
-      .downloads { padding: 80px 0; }
-      .faq { padding: 80px 0; }
       .closing { padding: 88px 0 80px; }
-      .backup-items { grid-template-columns: 1fr; }
-      .srs-actions { grid-template-columns: repeat(2, 1fr); }
-      .chrome-badge { display: none; }
     }
     @media (max-width: 420px) {
       .hero-actions { flex-direction: column; align-items: flex-start; }
       .btn { width: 100%; justify-content: center; }
       .btn-ghost { width: auto; padding-left: 0; justify-content: flex-start; }
-    }
-
-    /* ===========================
-       MOTION
-       =========================== */
-    .reveal {
-      opacity: 0;
-      transform: translateY(18px);
-      transition: opacity 700ms cubic-bezier(0.2, 0.8, 0.2, 1), transform 700ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    }
-    .reveal.visible {
-      opacity: 1;
-      transform: translateY(0);
+      .hero-visual { min-height: 260px; }
+      .ol-4 { display: none; }
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .reveal { opacity: 1; transform: none; transition: none; }
       .btn, .nav-links a, .nav-cta, .download-action svg, .btn-ghost .arrow { transition: none; }
     }
   </style>
@@ -1590,27 +426,24 @@
       <a class="brand" href="#top" aria-label="LUNA home">
         <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
           <circle cx="16" cy="16" r="10.5" stroke="currentColor" stroke-width="1.2"/>
-          <circle cx="19.5" cy="12.5" r="7.5" fill="#111315" class="moon-cut"/>
-          <path d="M16 5.5V2.5M16 29.5V26.5M26.5 16H29.5M2.5 16H5.5" stroke="currentColor" stroke-width="0.8" stroke-linecap="round" opacity="0.55"/>
+          <circle cx="19.5" cy="12.5" r="7.5" fill="#111315"/>
         </svg>
         <div>
           <span class="brand-name">LUNA</span>
           <span class="brand-sub">Learning Unified Neural Assistant</span>
         </div>
       </a>
-
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="#product">Product</a></li>
+          <li><a href="#why">Why LUNA</a></li>
+          <li><a href="#features">Features</a></li>
           <li><a href="#editions">Editions</a></li>
           <li><a href="#privacy">Privacy</a></li>
-          <li><a href="#download">Download</a></li>
           <li><a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a></li>
         </ul>
       </nav>
-
       <div class="nav-right">
-        <a class="nav-cta" href="#download">Get LUNA</a>
+        <a class="nav-cta" href="#download">Download</a>
         <button type="button" class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-controls="mobileMenu" aria-expanded="false">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         </button>
@@ -1618,13 +451,13 @@
     </div>
     <div class="container">
       <div class="mobile-menu" id="mobileMenu">
-        <a href="#product">Product</a>
+        <a href="#why">Why LUNA</a>
+        <a href="#features">Features</a>
         <a href="#editions">Editions</a>
         <a href="#privacy">Privacy</a>
         <a href="#download">Download</a>
-        <a href="#faq">FAQ</a>
         <a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a>
-        <a class="mobile-cta" href="#download">Get LUNA</a>
+        <a class="mobile-cta" href="#download">Download</a>
       </div>
     </div>
   </header>
@@ -1632,13 +465,13 @@
     <!-- HERO -->
     <section class="hero" aria-label="Introduction">
       <div class="container">
-        <div class="hero-top">
+        <div class="hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow">Open-source AI study assistant</p>
-            <h1 class="display">LUNA,<br><em>on your terms.</em></h1>
+            <p class="eyebrow">Free &amp; open-source AI study assistant</p>
+            <h1 class="display">Study with AI.<br><em>On your terms.</em></h1>
             <p class="lead">
-              Your AI study companion. Your documents. Your models. Your control.
-              LUNA helps you study with AI while keeping your data and infrastructure where they belong.
+              LUNA helps you understand your documents, test yourself, and remember more.
+              Run it locally, on your own server, or with your own API key — without giving up control of your data.
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#download">
@@ -1650,544 +483,131 @@
                 <svg class="arrow" width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
               </a>
             </div>
-          </div>
-          <div class="hero-aside">
-            <span class="meta">Built for students who care about control</span>
-            <p>
-              Run AI locally on your machine, host it on your own server, or connect the provider you already use.
-              No mandatory LUNA account. No hosted LUNA cloud.
-            </p>
-          </div>
-        </div>
-
-        <!-- Product preview -->
-        <div class="product-frame reveal" role="img" aria-label="LUNA application preview showing a document chat, sources, and study tools">
-          <div class="window-chrome">
-            <span class="chrome-dot"></span>
-            <span class="chrome-dot"></span>
-            <span class="chrome-dot"></span>
-            <span class="chrome-title">LUNA &mdash; Study session</span>
-            <span class="chrome-spacer"></span>
-            <span class="chrome-badge">Local model</span>
-          </div>
-          <div class="app">
-            <!-- Sidebar -->
-            <aside class="app-sidebar" aria-label="Documents and tools">
-              <span class="app-side-label">Documents</span>
-              <div class="app-doc active">
-                <div class="app-doc-icon"></div>
-                <div class="min-w-0">
-                  <span class="app-doc-name">Biology_Chapter_4.pdf</span>
-                  <span class="app-doc-meta">24 pages · Indexed</span>
-                </div>
-              </div>
-              <div class="app-doc">
-                <div class="app-doc-icon"></div>
-                <div class="min-w-0">
-                  <span class="app-doc-name">Lecture_notes_cell.pdf</span>
-                  <span class="app-doc-meta">12 pages · Indexed</span>
-                </div>
-              </div>
-
-              <div class="app-side-divider"></div>
-              <span class="app-side-label">Study tools</span>
-              <div class="app-tool active">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h7" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                Chat
-              </div>
-              <div class="app-tool">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 11l2 2 4-5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" stroke-width="1.3"/></svg>
-                Quiz
-              </div>
-              <div class="app-tool">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M8 10h5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
-                Flashcards
-              </div>
-              <div class="app-tool">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M7 7h10v10H7z" stroke="currentColor" stroke-width="1.3"/><path d="M4 4h3v3H4zM17 4h3v3h-3zM4 17h3v3H4zM17 17h3v3h-3z" stroke="currentColor" stroke-width="1.1"/></svg>
-                Review
-              </div>
-
-              <div class="app-sidebar-bottom">
-                <div class="app-model">
-                  <span class="model-dot"></span>
-                  <span>llama3.2 · local</span>
-                </div>
-              </div>
-            </aside>
-
-            <!-- Main chat -->
-            <div class="app-main">
-              <div class="app-main-header">
-                <span class="app-main-title">Cell structure and function</span>
-                <div class="app-main-header-right">
-                  <span class="app-context-pill"><span class="dot"></span>2 documents in context</span>
-                </div>
-              </div>
-              <div class="app-messages">
-                <div class="msg user">
-                  <span class="msg-label">You</span>
-                  <div class="msg-bubble">
-                    Explain the difference between mitochondria and chloroplasts, and make it easy to remember.
-                  </div>
-                </div>
-                <div class="msg assistant">
-                  <span class="msg-label">LUNA</span>
-                  <div class="msg-bubble">
-                    <p>Both are energy-related organelles, but they run in opposite directions.</p>
-                    <p><strong>Mitochondria</strong> break down glucose to produce ATP through cellular respiration. They are found in most eukaryotic cells, including animal and plant cells. <span class="citation">p. 42</span></p>
-                    <p><strong>Chloroplasts</strong> capture light energy to build glucose through photosynthesis. They are found in plant cells and algae, and contain chlorophyll. <span class="citation">p. 47</span></p>
-                    <p>A simple way to remember: mitochondria <em>release</em> energy from food; chloroplasts <em>store</em> energy in food.</p>
-                    <div class="msg-sources">
-                      <span class="msg-sources-label">Sources</span>
-                      <span class="msg-source">Biology_Chapter_4.pdf, p. 42</span>
-                      <span class="msg-source">Biology_Chapter_4.pdf, p. 47</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="app-composer">
-                <div class="composer-box">
-                  <div class="composer-text">Ask a question about your documents...</div>
-                  <div class="composer-send" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none"><path d="M7 17l9-9m0 0H8m8 0v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
-                  </div>
-                </div>
-                <div class="composer-meta">
-                  <span>Context: 2 documents · RAG active</span>
-                  <span>Local inference · no cloud account</span>
-                </div>
-              </div>
+            <div class="hero-proof">
+              <span class="proof-item">No mandatory account</span>
+              <span class="proof-item">Mac, Windows, Linux, Android &amp; Web</span>
+              <span class="proof-item">Local, self-hosted, or BYOK</span>
             </div>
+          </div>
 
-            <!-- Right panel -->
-            <aside class="app-right" aria-label="Study panel">
-              <span class="app-side-label">Study</span>
-              <div class="app-panel-card">
-                <div class="app-panel-title">Quick quiz</div>
-                <div class="app-panel-desc">Generate questions from the current document context.</div>
-                <span class="app-panel-action">Create quiz</span>
-              </div>
-              <div class="app-panel-card">
-                <div class="app-panel-title">Flashcards</div>
-                <div class="app-panel-desc">Turn key concepts into cards for review.</div>
-                <div class="app-flashcard">
-                  <span class="app-flashcard-label">Card 1 / 12</span>
-                  <div class="app-flashcard-q">What is the primary function of mitochondria?</div>
-                </div>
-              </div>
-              <div class="app-panel-card">
-                <div class="app-panel-title">Spaced review</div>
-                <div class="app-panel-desc">8 cards due today. Keep your memory active.</div>
-              </div>
-            </aside>
+          <div class="hero-visual" aria-hidden="true">
+            <div class="orbit"></div>
+            <div class="orbit-2"></div>
+            <div class="orbit-3"></div>
+            <div class="orbit-core"><span>LUNA</span></div>
+            <div class="orbit-dot od-1"></div>
+            <div class="orbit-dot od-2"></div>
+            <div class="orbit-dot od-3"></div>
+            <div class="orbit-line oln-1"></div>
+            <div class="orbit-line oln-2"></div>
+            <div class="orbit-label ol-1">Your documents<small>PDFs, notes, context</small></div>
+            <div class="orbit-label ol-2">Your model<small>local / server / BYOK</small></div>
+            <div class="orbit-label ol-3">Your pace<small>quiz, cards, review</small></div>
+            <div class="orbit-label ol-4">Your data<small>stored on your device</small></div>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TRUST STRIP -->
-    <section class="trust-strip" aria-label="Key principles">
+    <!-- WHY / VALUE -->
+    <section class="section" id="why" aria-label="Why LUNA">
       <div class="container">
-        <div class="trust-inner">
-          <div class="trust-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3l7 3v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6l7-3z" stroke="currentColor" stroke-width="1.2"/></svg>
-            No mandatory cloud account
+        <div class="section-header">
+          <p class="eyebrow">Why LUNA</p>
+          <h2>A study assistant that works for you, not the other way around.</h2>
+          <p>Most AI tools make you fit into their system. LUNA gives you powerful study tools and lets you decide where the AI runs and where your data stays.</p>
+        </div>
+        <div class="value-grid">
+          <div class="value-item">
+            <span class="value-num">01</span>
+            <h3>Understand faster</h3>
+            <p>Bring your PDFs and study materials. Ask questions, get clear explanations, and work through difficult topics with context from your own documents.</p>
           </div>
-          <div class="trust-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="5" width="16" height="14" rx="2" stroke="currentColor" stroke-width="1.2"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
-            Your documents, your context
+          <div class="value-item">
+            <span class="value-num">02</span>
+            <h3>Remember longer</h3>
+            <p>Turn what you read into quizzes, flashcards, and spaced-repetition reviews. LUNA helps you move from passive reading to active learning.</p>
           </div>
-          <div class="trust-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 15.5A3.5 3.5 0 0 1 7.5 12H9a4 4 0 0 1 7.7 1.2A3 3 0 0 1 20 16a3 3 0 0 1-3 3H7.5A3.5 3.5 0 0 1 4 15.5z" stroke="currentColor" stroke-width="1.2"/></svg>
-            Local, self-hosted, or BYOK
-          </div>
-          <div class="trust-item">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 7h11v8H9l-3 3v-3H4V7z" stroke="currentColor" stroke-width="1.2"/><path d="M9 5h11v8h-2v3l-3-3h-2" stroke="currentColor" stroke-width="1.2" opacity=".55"/></svg>
-            Open source
+          <div class="value-item">
+            <span class="value-num">03</span>
+            <h3>Stay in control</h3>
+            <p>Use AI locally on your machine, on a server you own, or with the API provider you choose. No mandatory LUNA account. No lock-in.</p>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- STATEMENT -->
-    <section class="statement" aria-label="Product philosophy">
+    <!-- FEATURES -->
+    <section class="section" id="features" aria-label="Features">
       <div class="container">
-        <div class="statement-inner">
-          <div>
-            <p class="eyebrow">Why LUNA</p>
-            <h2>AI for studying should feel like a tool you own.</h2>
-          </div>
-          <div class="statement-text">
-            <p>
-              Most AI tools ask you to bring your work into someone else's system.
-              LUNA takes the opposite approach. It gives you a capable study assistant
-              and lets you decide where the intelligence runs, where your documents live,
-              and how your data is handled.
-            </p>
-            <p>
-              No lock-in. No mandatory account. Just a thoughtful tool for learning.
-            </p>
-          </div>
+        <div class="section-header">
+          <p class="eyebrow">What you can do</p>
+          <h2>Everything you need to study. Nothing you don't.</h2>
+          <p>LUNA brings documents, AI, and study tools into one focused workspace — built for students who want clarity, not clutter.</p>
         </div>
-      </div>
-    </section>
 
-    <!-- PRODUCT / FEATURES -->
-    <section id="product" aria-label="Product features">
-      <div class="container">
-        <div class="feature-index">
-          <a href="#f-documents"><span class="num">01</span> Documents</a>
-          <a href="#f-local"><span class="num">02</span> Local-first AI</a>
-          <a href="#f-study"><span class="num">03</span> Quizzes &amp; flashcards</a>
-          <a href="#f-review"><span class="num">04</span> Spaced repetition</a>
-          <a href="#f-platforms"><span class="num">05</span> Cross-platform</a>
-          <a href="#f-backup"><span class="num">06</span> Backup &amp; portability</a>
-        </div>
-      </div>
-
-      <!-- 01 Documents -->
-      <div class="feature" id="f-documents">
-        <div class="container">
-          <div class="feature-grid">
-            <div class="feature-copy">
-              <span class="feature-number">01 / Documents</span>
-              <h2>Study with your documents, not around them.</h2>
-              <p class="feature-desc">
-                Bring your PDFs into LUNA and ask questions in plain language.
-                Answers are grounded in the material you're actually studying, with source references you can follow.
-              </p>
-              <ul class="feature-points">
-                <li>Chat with PDFs and study materials.</li>
-                <li>Document context (RAG) for grounded answers.</li>
-                <li>Source references linked to your files.</li>
-                <li>Notes, highlights, and context in one workspace.</li>
-              </ul>
+        <div class="feature-list">
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">01</span>
+              <h3>Chat with your documents</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Document conversation</span>
-                  <span class="visual-panel-tag">RAG context active</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="doc-chat">
-                    <div class="doc-chat-msg user">
-                      <span class="who">You</span>
-                      <div class="doc-chat-bubble">What does the paper say about the limits of the experiment?</div>
-                    </div>
-                    <div class="doc-chat-msg">
-                      <span class="who">LUNA</span>
-                      <div class="doc-chat-bubble">
-                        The paper notes three main limitations: the sample size was limited to 48 participants, the observation window was only 30 days, and the control group was not randomized.
-                        <div class="doc-chat-ref">
-                          <span class="ref-label">Source · research_paper.pdf, p. 9</span>
-                          "The short observation period and non-randomized control group limit the generalizability of these findings."
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Upload PDFs and study materials, then ask questions in plain language. LUNA uses your documents as context, so answers stay grounded in what you are actually studying.</p>
           </div>
-        </div>
-      </div>
-
-      <!-- 02 Local-first -->
-      <div class="feature" id="f-local">
-        <div class="container">
-          <div class="feature-grid reverse">
-            <div class="feature-copy">
-              <span class="feature-number">02 / Local-first AI</span>
-              <h2>Intelligence that runs where you choose.</h2>
-              <p class="feature-desc">
-                LUNA is built around control. Run models locally on your own hardware, host them on a server you manage, or connect an external provider with your own API key.
-              </p>
-              <ul class="feature-points">
-                <li>Local inference through Ollama or the bundled engine.</li>
-                <li>Self-hosted server mode for your own infrastructure.</li>
-                <li>BYOK support for OpenAI-compatible providers.</li>
-                <li>No mandatory LUNA account to get started.</li>
-              </ul>
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">02</span>
+              <h3>Quizzes &amp; open questions</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Inference options</span>
-                  <span class="visual-panel-tag">You decide</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="local-diagram">
-                    <div class="local-row">
-                      <div class="local-node">
-                        <span class="local-node-label">Input</span>
-                        <div class="local-node-title">Your documents</div>
-                        <div class="local-node-desc">PDFs, notes, context</div>
-                      </div>
-                      <div class="local-arrow" aria-hidden="true">&rarr;</div>
-                      <div class="local-node primary">
-                        <span class="local-node-label">LUNA</span>
-                        <div class="local-node-title">Your workspace</div>
-                        <div class="local-node-desc">Chat, study, review</div>
-                      </div>
-                      <div class="local-arrow" aria-hidden="true">&rarr;</div>
-                      <div class="local-node">
-                        <span class="local-node-label">Model</span>
-                        <div class="local-node-title">Your choice</div>
-                        <div class="local-node-desc">Local / Server / BYOK</div>
-                      </div>
-                    </div>
-                    <div class="local-note">
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 6L9 17l-5-5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
-                      <span>In local mode, inference runs on your device. No LUNA-hosted model required.</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Generate multiple-choice quizzes and open-ended questions from your material. Check your understanding quickly and find the gaps before the exam does.</p>
           </div>
-        </div>
-      </div>
-
-      <!-- 03 Quizzes & flashcards -->
-      <div class="feature" id="f-study">
-        <div class="container">
-          <div class="feature-grid">
-            <div class="feature-copy">
-              <span class="feature-number">03 / Quizzes &amp; flashcards</span>
-              <h2>Turn reading into active recall.</h2>
-              <p class="feature-desc">
-                LUNA helps you go beyond passive reading. Generate quizzes, open questions, and flashcards from your materials so you can test what you actually know.
-              </p>
-              <ul class="feature-points">
-                <li>Multiple-choice quizzes generated from context.</li>
-                <li>Open questions for deeper understanding.</li>
-                <li>Flashcards you can save and review.</li>
-                <li>Study tools connected to your documents.</li>
-              </ul>
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">03</span>
+              <h3>Flashcards &amp; spaced repetition</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Quiz</span>
-                  <span class="visual-panel-tag">Generated from Biology_Chapter_4.pdf</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="quiz-visual">
-                    <div class="quiz-q">
-                      <span class="q-label">Question 2 of 5</span>
-                      Which organelle is primarily responsible for producing ATP through cellular respiration?
-                    </div>
-                    <div class="quiz-option">
-                      <span class="letter">A</span>
-                      <span>Golgi apparatus</span>
-                    </div>
-                    <div class="quiz-option correct">
-                      <span class="letter">B</span>
-                      <span>Mitochondrion</span>
-                    </div>
-                    <div class="quiz-option">
-                      <span class="letter">C</span>
-                      <span>Chloroplast</span>
-                    </div>
-                    <div class="quiz-option">
-                      <span class="letter">D</span>
-                      <span>Ribosome</span>
-                    </div>
-                    <div class="quiz-explanation">
-                      <strong>Correct.</strong> Mitochondria convert chemical energy from glucose into ATP, which the cell uses as its main energy currency.
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Create flashcards from key concepts and review them with a spaced-repetition flow. A simple routine that helps knowledge stick over time.</p>
           </div>
-        </div>
-      </div>
-      <!-- 04 Spaced repetition -->
-      <div class="feature" id="f-review">
-        <div class="container">
-          <div class="feature-grid reverse">
-            <div class="feature-copy">
-              <span class="feature-number">04 / Spaced repetition</span>
-              <h2>Remember more, with less friction.</h2>
-              <p class="feature-desc">
-                Good studying is not just about understanding once. LUNA includes a spaced repetition flow that helps you revisit concepts at the right time, so knowledge actually sticks.
-              </p>
-              <ul class="feature-points">
-                <li>Review sessions built around active recall.</li>
-                <li>Simple feedback: again, hard, good, easy.</li>
-                <li>Cards generated from what you study.</li>
-                <li>A calm routine, not a gamified distraction.</li>
-              </ul>
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">04</span>
+              <h3>Notes, highlights &amp; PDF tools</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Review session</span>
-                  <span class="visual-panel-tag">8 cards due</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="srs-visual">
-                    <div class="srs-card">
-                      <span class="srs-card-label">Flashcard</span>
-                      <div class="srs-card-text">What is the main function of chloroplasts?</div>
-                      <div class="srs-card-sub">Biology_Chapter_4.pdf</div>
-                    </div>
-                    <div class="srs-actions">
-                      <div class="srs-action">
-                        <span class="srs-action-name">Again</span>
-                        <span class="srs-action-time">1 min</span>
-                      </div>
-                      <div class="srs-action">
-                        <span class="srs-action-name">Hard</span>
-                        <span class="srs-action-time">10 min</span>
-                      </div>
-                      <div class="srs-action good">
-                        <span class="srs-action-name">Good</span>
-                        <span class="srs-action-time">1 day</span>
-                      </div>
-                      <div class="srs-action">
-                        <span class="srs-action-name">Easy</span>
-                        <span class="srs-action-time">4 days</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Read, highlight, and annotate your PDFs inside LUNA. Keep notes and sources connected to your study sessions instead of scattered across apps.</p>
           </div>
-        </div>
-      </div>
-
-      <!-- 05 Cross-platform -->
-      <div class="feature" id="f-platforms">
-        <div class="container">
-          <div class="feature-grid">
-            <div class="feature-copy">
-              <span class="feature-number">05 / Cross-platform</span>
-              <h2>On the devices you actually use.</h2>
-              <p class="feature-desc">
-                Study at your desk or on the go. LUNA runs on desktop, web, and Android, with editions designed for different setups and levels of control.
-              </p>
-              <ul class="feature-points">
-                <li>Desktop apps for macOS, Windows, and Linux.</li>
-                <li>Web/PWA for local browser-based use.</li>
-                <li>Android app for BYOK and self-hosted setups.</li>
-                <li>A consistent study experience across platforms.</li>
-              </ul>
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">05</span>
+              <h3>Runs the way you want</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Supported platforms</span>
-                  <span class="visual-panel-tag">One product</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="platform-visual">
-                    <div class="platform-row">
-                      <div class="platform-name">macOS</div>
-                      <div class="platform-desc">Desktop app for Apple Silicon. Local-first workflow.</div>
-                      <div class="platform-tag">Desktop</div>
-                    </div>
-                    <div class="platform-row">
-                      <div class="platform-name">Windows</div>
-                      <div class="platform-desc">Desktop app with local engine and BYOK support.</div>
-                      <div class="platform-tag">Desktop</div>
-                    </div>
-                    <div class="platform-row">
-                      <div class="platform-name">Linux</div>
-                      <div class="platform-desc">AppImage for x64 and arm64 systems.</div>
-                      <div class="platform-tag">Desktop</div>
-                    </div>
-                    <div class="platform-row">
-                      <div class="platform-name">Android</div>
-                      <div class="platform-desc">Dedicated BYOK and self-hosted editions.</div>
-                      <div class="platform-tag">Mobile</div>
-                    </div>
-                    <div class="platform-row">
-                      <div class="platform-name">Web</div>
-                      <div class="platform-desc">Run locally in your browser as a PWA.</div>
-                      <div class="platform-tag">PWA</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Use LUNA locally on your computer, on your own self-hosted server, or with an OpenAI-compatible API provider you already use. Same study experience, different level of control.</p>
           </div>
-        </div>
-      </div>
-
-      <!-- 06 Backup -->
-      <div class="feature" id="f-backup">
-        <div class="container">
-          <div class="feature-grid reverse">
-            <div class="feature-copy">
-              <span class="feature-number">06 / Backup &amp; portability</span>
-              <h2>Your work should be easy to keep.</h2>
-              <p class="feature-desc">
-                LUNA keeps your study data close to you. Export a backup when you want, restore it when you need to, and avoid being trapped inside a closed system.
-              </p>
-              <ul class="feature-points">
-                <li>Export local data as a JSON backup.</li>
-                <li>Restore chats, notes, flashcards, and settings.</li>
-                <li>Portable by design, not locked in.</li>
-                <li>Useful for device changes and peace of mind.</li>
-              </ul>
+          <div class="feature-row">
+            <div class="feature-name">
+              <span class="feature-num">06</span>
+              <h3>Backup &amp; portability</h3>
             </div>
-            <div class="feature-visual reveal">
-              <div class="visual-panel">
-                <div class="visual-panel-header">
-                  <span class="visual-panel-title">Local backup</span>
-                  <span class="visual-panel-tag">JSON export</span>
-                </div>
-                <div class="visual-panel-body">
-                  <div class="backup-visual">
-                    <div class="backup-file">
-                      <div class="backup-file-icon">{ }</div>
-                      <div>
-                        <span class="backup-file-name">luna-backup-2026-04-06.json</span>
-                        <span class="backup-file-meta">Exported from local device · readable format</span>
-                      </div>
-                    </div>
-                    <div class="backup-items">
-                      <div class="backup-item">Settings</div>
-                      <div class="backup-item">Chat sessions</div>
-                      <div class="backup-item">Notes</div>
-                      <div class="backup-item">Flashcards (SRS)</div>
-                      <div class="backup-item">Annotations</div>
-                      <div class="backup-item">Presets &amp; benchmarks</div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p class="feature-desc">Export your local data — chats, notes, flashcards, settings — as a JSON backup and restore it whenever you need. Your work stays portable.</p>
           </div>
         </div>
       </div>
     </section>
     <!-- EDITIONS -->
-    <section class="editions" id="editions" aria-label="Editions">
+    <section class="section" id="editions" aria-label="Ways to use LUNA">
       <div class="container">
-        <div class="editions-header">
-          <div>
-            <p class="eyebrow">Three ways to use LUNA</p>
-            <h2>Choose the setup that fits your infrastructure.</h2>
-          </div>
-          <p>
-            The same study experience, with different levels of control over where inference runs.
-            Start simple, go fully local, or host it yourself.
-          </p>
+        <div class="section-header">
+          <p class="eyebrow">Three ways to use LUNA</p>
+          <h2>Pick the setup that fits you.</h2>
+          <p>Same study experience. Different level of control over where the AI runs. Start simple, go fully local, or host it yourself.</p>
         </div>
 
         <div class="editions-grid">
           <article class="edition">
             <span class="edition-label">Edition 01</span>
             <h3>Local</h3>
-            <p class="edition-tagline">Run inference on your own hardware.</p>
+            <p class="edition-tagline">Run AI on your own computer.</p>
             <p class="edition-desc">
-              The most private way to use LUNA. Models run on your computer, and your study workflow stays on your machine.
+              The most private option. The model runs on your machine, so your study workflow stays with you.
             </p>
             <ul class="edition-list">
               <li>Local inference with Ollama or the bundled engine</li>
@@ -2195,23 +615,23 @@
               <li>Works on macOS, Windows, and Linux</li>
               <li>Also available as a local web/PWA setup</li>
             </ul>
-            <p class="edition-best"><strong>Best for:</strong> students who want maximum privacy and a fully personal setup.</p>
+            <p class="edition-best"><strong>Best for:</strong> maximum privacy and a fully personal setup.</p>
           </article>
 
           <article class="edition">
             <span class="edition-label">Edition 02</span>
             <h3>Self-hosted</h3>
-            <p class="edition-tagline">Run LUNA on your own server.</p>
+            <p class="edition-tagline">Run AI on your own server.</p>
             <p class="edition-desc">
-              Host the model on a machine you control and connect from other devices, such as your Android phone, over your LAN or VPN.
+              Host the model on a machine you control and connect from other devices, like your Android phone, over your LAN or VPN.
             </p>
             <ul class="edition-list">
-              <li>Self-hosted server with a Linux installer</li>
+              <li>One-command Linux server installer</li>
               <li>Dedicated Android self-hosted app</li>
               <li>QR/link pairing and token-based access</li>
-              <li>Good for home labs, schools, or personal infrastructure</li>
+              <li>Great for home labs, schools, or personal infrastructure</li>
             </ul>
-            <p class="edition-best"><strong>Best for:</strong> users who want one private AI server for multiple devices.</p>
+            <p class="edition-best"><strong>Best for:</strong> one private AI server for multiple devices.</p>
           </article>
 
           <article class="edition">
@@ -2219,57 +639,57 @@
             <h3>BYOK</h3>
             <p class="edition-tagline">Bring your own key.</p>
             <p class="edition-desc">
-              Connect LUNA to an OpenAI-compatible provider using your own API key. Useful when you want access to external models without changing your study workflow.
+              Connect LUNA to an OpenAI-compatible provider with your own API key. No local GPU needed — just configure and study.
             </p>
             <ul class="edition-list">
               <li>Use your preferred OpenAI-compatible provider</li>
               <li>No local GPU required</li>
-              <li>Configure base URL, key, and model in Settings</li>
+              <li>Set base URL, key, and model in Settings</li>
               <li>Available on desktop, web, and Android</li>
             </ul>
-            <p class="edition-best"><strong>Best for:</strong> users who already have an API provider and want a fast setup.</p>
+            <p class="edition-best"><strong>Best for:</strong> a fast setup with a provider you already use.</p>
           </article>
         </div>
       </div>
     </section>
 
     <!-- PRIVACY -->
-    <section class="privacy" id="privacy" aria-label="Privacy and control">
+    <section class="section" id="privacy" aria-label="Privacy and control">
       <div class="container">
         <div class="privacy-grid">
           <div>
             <p class="eyebrow">Privacy &amp; control</p>
-            <h2>Private by design. Clear by default.</h2>
+            <h2>Your study data should stay yours.</h2>
             <p class="privacy-lead">
-              LUNA is built to make data handling understandable. You choose the mode, you choose the model provider,
-              and you keep control over your study material.
+              LUNA is built so data handling is clear. You choose the mode, you choose the model,
+              and you keep control over your documents and study history.
             </p>
           </div>
           <div>
             <div class="privacy-points">
               <div class="privacy-point">
-                <h3>No mandatory LUNA account</h3>
-                <p>Download the app, choose a mode, and start studying. LUNA does not require a hosted LUNA account.</p>
+                <h3>No mandatory account</h3>
+                <p>Download LUNA, choose a mode, and start studying. No hosted LUNA account required.</p>
               </div>
               <div class="privacy-point">
                 <h3>Local inference</h3>
-                <p>In local mode, model inference runs on your own machine. Your documents are processed in your environment.</p>
+                <p>In local mode, the model runs on your own device. Your documents are processed in your environment.</p>
               </div>
               <div class="privacy-point">
                 <h3>Self-hosted control</h3>
                 <p>In self-hosted mode, you run the server on infrastructure you control and connect over your network or VPN.</p>
               </div>
               <div class="privacy-point">
-                <h3>User-controlled providers</h3>
-                <p>In BYOK mode, you connect the OpenAI-compatible provider you trust, using your own API key and model choice.</p>
+                <h3>Your provider, your key</h3>
+                <p>In BYOK mode, you connect the OpenAI-compatible provider you trust, using your own API key and model.</p>
               </div>
               <div class="privacy-point">
-                <h3>Local data &amp; portability</h3>
-                <p>Your study data is stored locally and can be exported as a JSON backup, so it remains portable.</p>
+                <h3>Portable backups</h3>
+                <p>Your study data is stored locally and can be exported as a JSON backup, so it remains yours.</p>
               </div>
             </div>
             <p class="privacy-note">
-              <strong>Technical note:</strong> When you use BYOK, requests are sent to the provider you configure.
+              <strong>Note:</strong> When you use BYOK, requests are sent to the provider you configure.
               Review your provider's data policy if you choose that mode.
             </p>
           </div>
@@ -2278,17 +698,14 @@
     </section>
 
     <!-- DOWNLOAD -->
-    <section class="downloads" id="download" aria-label="Downloads">
+    <section class="section" id="download" aria-label="Downloads">
       <div class="container">
         <div class="downloads-header">
           <div>
             <p class="eyebrow">Download</p>
-            <h2>Get LUNA for your platform.</h2>
+            <h2>Ready when you are.</h2>
           </div>
-          <p>
-            LUNA is open source and available across desktop, mobile, and web.
-            All official releases are published on GitHub.
-          </p>
+          <p>LUNA is free, open source, and available on desktop, mobile, and web. Pick your platform and start studying.</p>
         </div>
 
         <div class="download-list">
@@ -2320,37 +737,36 @@
         </div>
 
         <p class="downloads-footnote">
-          Looking for installation details, self-hosting, or source code?
-          Visit the <a href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">documentation on GitHub</a>.
+          Need install steps, self-hosting, or the source code? See the <a href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">documentation on GitHub</a>.
         </p>
       </div>
     </section>
 
     <!-- FAQ -->
-    <section class="faq" id="faq" aria-label="Frequently asked questions">
+    <section class="section" id="faq" aria-label="Frequently asked questions">
       <div class="container">
         <div class="faq-grid">
           <div class="faq-intro">
             <p class="eyebrow">FAQ</p>
-            <h2>Common questions.</h2>
-            <p>Clear answers about how LUNA works, where data goes, and which edition fits your setup.</p>
+            <h2>Good questions.</h2>
+            <p>A few straight answers before you download.</p>
           </div>
 
           <div class="faq-list">
             <details class="faq-item">
               <summary>Is LUNA free?</summary>
               <div class="faq-answer">
-                <p>Yes. LUNA is open source and free to download. If you use BYOK mode, your chosen API provider may charge for model usage. Local and self-hosted modes run on your own hardware.</p>
+                <p>Yes. LUNA is open source and free to download. If you choose BYOK, your API provider may charge for model usage. Local and self-hosted modes run on your own hardware.</p>
               </div>
             </details>
             <details class="faq-item">
               <summary>Do my documents get uploaded to LUNA servers?</summary>
               <div class="faq-answer">
-                <p>There are no LUNA-hosted servers. In local mode, inference runs on your device. In self-hosted mode, it runs on a server you control. In BYOK mode, requests are sent to the API provider you configure.</p>
+                <p>No. There are no LUNA-hosted servers. In local mode, inference runs on your device. In self-hosted mode, it runs on a server you control. In BYOK mode, requests are sent to the provider you configure.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>What is the difference between Local, Self-hosted, and BYOK?</summary>
+              <summary>What's the difference between Local, Self-hosted, and BYOK?</summary>
               <div class="faq-answer">
                 <p>Local runs the model on your own device. Self-hosted runs the model on a server you control and lets other devices connect to it. BYOK connects LUNA to an external OpenAI-compatible provider using your own API key.</p>
               </div>
@@ -2358,19 +774,19 @@
             <details class="faq-item">
               <summary>Which models can I use?</summary>
               <div class="faq-answer">
-                <p>In local and self-hosted modes, you can use models supported by your Ollama or local engine setup (for example Llama, Qwen, Mistral, or Gemma). In BYOK mode, you can use models available from the OpenAI-compatible provider you configure.</p>
+                <p>In local and self-hosted modes, you can use models supported by Ollama or the local engine (for example Llama, Qwen, Mistral, or Gemma). In BYOK mode, you can use models from the OpenAI-compatible provider you configure.</p>
               </div>
             </details>
             <details class="faq-item">
               <summary>What do I need for self-hosting?</summary>
               <div class="faq-answer">
-                <p>A Linux machine with Python 3 and Ollama is the typical setup. LUNA provides an installer and a self-hosted gateway. See the <a href="https://github.com/HardDisk011/LUNA#android-self-hosted-server--android-app" target="_blank" rel="noopener">self-hosted documentation</a> for details.</p>
+                <p>A Linux machine with Python 3 and Ollama is the typical setup. LUNA includes an installer and gateway. See the <a href="https://github.com/HardDisk011/LUNA#android-self-hosted-server--android-app" target="_blank" rel="noopener">self-hosted documentation</a> for the steps.</p>
               </div>
             </details>
             <details class="faq-item">
               <summary>Can I back up my data?</summary>
               <div class="faq-answer">
-                <p>Yes. LUNA includes a local backup and restore feature that exports your study data (including chats, notes, flashcards, settings, and related local data) as a JSON file.</p>
+                <p>Yes. LUNA can export your local study data — chats, notes, flashcards, settings, and more — as a JSON backup, and restore it later.</p>
               </div>
             </details>
           </div>
@@ -2383,10 +799,8 @@
       <div class="container">
         <div class="closing-inner">
           <p class="eyebrow">Get started</p>
-          <h2>A study assistant that respects the way you work.</h2>
-          <p>
-            Download LUNA, choose your setup, and keep your learning environment in your hands.
-          </p>
+          <h2>Make studying feel lighter. Keep control while you do it.</h2>
+          <p>Download LUNA, choose your setup, and build a study workflow that actually belongs to you.</p>
           <div class="closing-actions">
             <a class="btn btn-primary" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
               Download LUNA
@@ -2430,9 +844,9 @@
       </div>
     </div>
   </footer>
+
   <script>
     (function () {
-      // Mobile menu
       var toggle = document.getElementById('menuToggle');
       var menu = document.getElementById('mobileMenu');
       if (toggle && menu) {
@@ -2448,23 +862,6 @@
             toggle.setAttribute('aria-label', 'Open menu');
           });
         });
-      }
-
-      // Subtle reveal on scroll
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var reveals = document.querySelectorAll('.reveal');
-      if (!reduce && 'IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (entries) {
-          entries.forEach(function (entry) {
-            if (entry.isIntersecting) {
-              entry.target.classList.add('visible');
-              io.unobserve(entry.target);
-            }
-          });
-        }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-        reveals.forEach(function (el) { io.observe(el); });
-      } else {
-        reveals.forEach(function (el) { el.classList.add('visible'); });
       }
     })();
   </script>
