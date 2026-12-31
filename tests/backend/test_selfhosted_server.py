@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -27,6 +28,8 @@ class FakeOllama:
         self.last_payload: dict = {}
         self.omit_done = False
         self.fail_stream = False
+        self.deleted: list[str] = []
+        self.last_embed_input: list[str] = []
 
 
 class FakeOllamaHandler(BaseHTTPRequestHandler):
@@ -40,9 +43,27 @@ class FakeOllamaHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
-        self.wfile.write(data)
+        try:
+            self.wfile.write(data)
+        except (BrokenPipeError, ConnectionResetError, OSError):
+            pass
+
+    def _body(self) -> dict:
+        length = int(self.headers.get("Content-Length", "0"))
+        return json.loads(self.rfile.read(length).decode()) if length else {}
+
+    def do_DELETE(self):
+        if self.path != "/api/delete":
+            self._send(404, b'{"error":"not found"}')
+            return
+        body = self._body()
+        self.server.fake.deleted.append(body.get("model", ""))
+        self._send(200, b'{"status":"ok"}')
 
     def do_GET(self):
+        if self.path == "/api/ps":
+            self._send(200, json.dumps({"models": [{"name": "qwen2.5:3b"}]}).encode())
+            return
         if self.path != "/api/tags":
             self._send(404, b'{"error":"not found"}')
             return
@@ -52,14 +73,34 @@ class FakeOllamaHandler(BaseHTTPRequestHandler):
         self._send(200, json.dumps({"models": self.server.fake.models}).encode())
 
     def do_POST(self):
-        if self.path != "/api/chat":
+        if self.path not in ("/api/chat", "/api/generate", "/api/embed"):
             self._send(404, b'{"error":"not found"}')
             return
-        length = int(self.headers.get("Content-Length", "0"))
-        payload = json.loads(self.rfile.read(length).decode()) if length else {}
+        payload = self._body()
         self.server.fake.last_payload = payload
         if self.server.fake.down:
             self._send(502, b'{"error":"ollama down"}')
+            return
+
+        if self.path == "/api/embed":
+            texts = payload.get("input") or []
+            self.server.fake.last_embed_input = texts if isinstance(texts, list) else [str(texts)]
+            self._send(200, json.dumps({"embeddings": [[0.1, 0.2, 0.3] for _ in self.server.fake.last_embed_input]}).encode())
+            return
+
+        if self.path == "/api/generate":
+            response = json.dumps({"model": payload.get("model", ""), "response": "Ciao mondo", "done": True}) + "\n"
+            if payload.get("stream"):
+                self.send_response(200)
+                self.send_header("Content-Type", "application/x-ndjson")
+                self.end_headers()
+                try:
+                    self.wfile.write(response.encode())
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    pass
+            else:
+                self._send(200, response.encode(), "application/x-ndjson")
             return
 
         def chunk(content: str = "", thinking: str = "", done: bool = False) -> bytes:
@@ -74,17 +115,20 @@ class FakeOllamaHandler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/x-ndjson")
             self.end_headers()
-            self.wfile.write(chunk("Ciao ", "ragionamento"))
-            self.wfile.flush()
-            if self.server.fake.fail_stream:
-                self.wfile.write(b'{"error":"upstream cut"}\n')
+            try:
+                self.wfile.write(chunk("Ciao ", "ragionamento"))
                 self.wfile.flush()
-                return
-            self.wfile.write(chunk("mondo"))
-            self.wfile.flush()
-            if not self.server.fake.omit_done:
-                self.wfile.write(chunk(done=True))
+                if self.server.fake.fail_stream:
+                    self.wfile.write(b'{"error":"upstream cut"}\n')
+                    self.wfile.flush()
+                    return
+                self.wfile.write(chunk("mondo"))
                 self.wfile.flush()
+                if not self.server.fake.omit_done:
+                    self.wfile.write(chunk(done=True))
+                    self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, OSError):
+                pass
             return
 
         data = chunk("Ciao mondo", "ragionamento", done=True)
@@ -156,11 +200,16 @@ def test_health_and_cors(gateway_server):
 
 def test_models_require_token_when_configured(gateway_server):
     base, _ = gateway_server
-    for path in ("/v1/models", "/api/tags"):
+    for path in ("/v1/models", "/api/tags", "/api/ps"):
         assert call(base, "GET", path)[0] == 401
         status, _, body = call(base, "GET", path, token="secret123")
         assert status == 200
-        assert (body.get("data") or body.get("models"))[0]["id" if path == "/v1/models" else "name"] == "qwen2.5:3b"
+        if path == "/v1/models":
+            assert body["data"][0]["id"] == "qwen2.5:3b"
+        elif path == "/api/tags":
+            assert body["models"][0]["name"] == "qwen2.5:3b"
+        else:
+            assert body["models"][0]["name"] == "qwen2.5:3b"
     assert call(base, "GET", "/health")[0] == 200  # health stays available for monitoring
 
 
@@ -220,6 +269,25 @@ def test_streaming_chat_always_closes_with_done(gateway_server):
     assert any(isinstance(event, dict) and "error" in event for event in events)
 
 
+def test_streaming_client_disconnect_is_handled(gateway_server):
+    base, fake = gateway_server
+    fake.omit_done = False
+    sock = socket.create_connection(("127.0.0.1", int(base.rsplit(":", 1)[1])), timeout=5)
+    request = (
+        "POST /v1/chat/completions HTTP/1.0\r\n"
+        "Content-Type: application/json\r\n"
+        "Authorization: Bearer secret123\r\n"
+        f"Content-Length: {len(json.dumps({'model': 'qwen2.5:3b', 'messages': [], 'stream': True}))}\r\n\r\n"
+        + json.dumps({"model": "qwen2.5:3b", "messages": [], "stream": True})
+    ).encode()
+    sock.sendall(request)
+    sock.recv(4096)
+    sock.close()  # Disconnect mid-stream.
+    # Give the gateway a moment to notice and confirm the server is still alive.
+    status, _, _ = call(base, "GET", "/health")
+    assert status == 200
+
+
 def test_ollama_chat_passthrough_streams_ndjson(gateway_server):
     base, _ = gateway_server
     status, headers, text = call(
@@ -233,6 +301,55 @@ def test_ollama_chat_passthrough_streams_ndjson(gateway_server):
     assert status == 200
     assert headers["Content-Type"] == "application/x-ndjson"
     assert len([line for line in text.splitlines() if line.strip()]) == 3
+
+
+def test_generate_passthrough(gateway_server):
+    base, _ = gateway_server
+    status, _, body = call(
+        base, "POST", "/api/generate", {"model": "qwen2.5:3b", "prompt": "ciao", "stream": False}, token="secret123"
+    )
+    assert status == 200
+    assert body["response"] == "Ciao mondo"
+
+    status, _, text = call(
+        base, "POST", "/api/generate", {"model": "qwen2.5:3b", "prompt": "ciao", "stream": True},
+        token="secret123", raw=True,
+    )
+    assert status == 200
+    assert json.loads(text.strip())["done"] is True
+
+
+def test_ollama_management_endpoints(gateway_server):
+    base, fake = gateway_server
+    status, _, body = call(base, "DELETE", "/api/delete", {"model": "qwen2.5:3b"}, token="secret123")
+    assert status == 200
+    assert fake.deleted == ["qwen2.5:3b"]
+    assert call(base, "DELETE", "/api/delete", {"model": "qwen2.5:3b"})[0] == 401
+    assert call(base, "DELETE", "/api/delete", {}, token="secret123")[0] == 400
+
+
+def test_embeddings_openai_and_ollama(gateway_server):
+    base, fake = gateway_server
+    status, _, body = call(
+        base,
+        "POST",
+        "/v1/embeddings",
+        {"model": "nomic-embed-text", "input": ["prima frase", "seconda frase"]},
+        token="secret123",
+    )
+    assert status == 200
+    assert body["object"] == "list"
+    assert len(body["data"]) == 2
+    assert body["data"][1]["embedding"] == [0.1, 0.2, 0.3]
+    assert fake.last_embed_input == ["prima frase", "seconda frase"]
+
+    status, _, body = call(
+        base, "POST", "/api/embeddings", {"model": "nomic-embed-text", "prompt": "ciao"}, token="secret123"
+    )
+    assert status == 200
+    assert body["embedding"] == [0.1, 0.2, 0.3]
+    assert call(base, "POST", "/v1/embeddings", {"model": "x", "input": 123}, token="secret123")[0] == 400
+    assert call(base, "POST", "/v1/embeddings", {"model": "x", "input": ["a"]})[0] == 401
 
 
 def test_invalid_request_and_upstream_error(gateway_server):
@@ -286,4 +403,4 @@ def test_unreachable_ollama_returns_502(gateway_server, monkeypatch):
     monkeypatch.setattr(gateway, "OLLAMA", "http://127.0.0.1:1")
     status, _, body = call(base, "GET", "/v1/models", token="secret123")
     assert status == 502
-    assert "Ollama non raggiungibile" in body["error"]["message"]
+    assert "Ollama unreachable" in body["error"]["message"]

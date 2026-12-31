@@ -43,7 +43,7 @@ import {
 } from './lib/ollama'
 import { isRemoteProvider, streamAI } from './lib/ai'
 import { buildContextIndex, formatRetrieved, retrieve, sourceLabel, sourcePage } from './lib/rag'
-import { checkSelfhosted, listSelfhostedModels } from './lib/selfhosted'
+import { checkSelfhosted, listSelfhostedModels, normalizeSelfhostedHost } from './lib/selfhosted'
 import { loadSettings, saveSettings, type ChatSettings } from './lib/settings'
 import {
   createSession,
@@ -292,7 +292,17 @@ export default function App() {
       setRagMode(null)
       return () => controller.abort()
     }
-    void buildContextIndex(files, controller.signal)
+    let embedConfig: { baseUrl: string; apiKey?: string } | undefined
+    try {
+      embedConfig = settings.provider === 'selfhosted'
+        ? { baseUrl: normalizeSelfhostedHost(settings.selfhostedHost), apiKey: settings.selfhostedToken }
+        : settings.provider === 'byok'
+          ? { baseUrl: settings.byokBaseUrl, apiKey: settings.byokApiKey }
+          : undefined
+    } catch {
+      embedConfig = undefined
+    }
+    void buildContextIndex(files, controller.signal, embedConfig)
       .then((index) => {
         if (indexAbort.current !== controller) return
         setContextIndex(index)
@@ -300,7 +310,7 @@ export default function App() {
       })
       .catch(() => undefined)
     return () => controller.abort()
-  }, [files])
+  }, [files, settings.provider, settings.selfhostedHost, settings.selfhostedToken, settings.byokBaseUrl, settings.byokApiKey])
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -536,7 +546,17 @@ export default function App() {
       setMessages((current) => [...current, assistant])
 
       try {
-        const retrieved = contextIndex ? await retrieve(contextIndex, text, 6, controller.signal) : []
+        let embedConfig: { baseUrl: string; apiKey?: string } | undefined
+        try {
+          embedConfig = settings.provider === 'selfhosted'
+            ? { baseUrl: normalizeSelfhostedHost(settings.selfhostedHost), apiKey: settings.selfhostedToken }
+            : settings.provider === 'byok'
+              ? { baseUrl: settings.byokBaseUrl, apiKey: settings.byokApiKey }
+              : undefined
+        } catch {
+          embedConfig = undefined
+        }
+        const retrieved = contextIndex ? await retrieve(contextIndex, text, 6, controller.signal, embedConfig) : []
         const reference = contextIndex ? formatRetrieved(retrieved) : ''
         if (contextIndex && !contextIndex.vectors) setRagMode('lessicale')
 
@@ -546,7 +566,7 @@ export default function App() {
             : chunk.file,
           text: chunk.text,
           file: chunk.file,
-          page: sourcePage(chunk.text),
+          page: sourcePage(chunk.text) ?? undefined,
         }))
 
         const memory = [
@@ -677,9 +697,16 @@ export default function App() {
       } catch (caught) {
         const failure = caught as Error
         if (failure.name === 'AbortError') {
-          setError('Generazione interrotta.')
+          setError(i18n.t('chat.generationStopped'))
         } else {
-          setError(failure.message || 'Errore durante la generazione.')
+          const code = (failure as Error & { code?: string }).code || failure.message
+          const msg = code === 'error.byokUnreachable' ? i18n.t('error.byokUnreachable')
+            : code === 'error.selfhostedUnreachable' ? i18n.t('error.selfhostedUnreachable')
+            : code === 'error.streamingUnavailable' ? i18n.t('error.streamingUnavailable')
+            : code === 'error.serverPrefix' || code === 'error.providerPrefix'
+              ? (() => { const [, status, detail] = failure.message.split('|'); const p = i18n.t(code); return `${p} (${status})${detail ? `: ${detail}` : ''}` })()
+              : (failure.message || i18n.t('chat.generationError'))
+          setError(msg)
           playSound('error')
         }
         setMessages((current) => current.filter((message) => message.id !== assistantId))

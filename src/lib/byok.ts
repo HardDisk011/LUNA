@@ -76,9 +76,9 @@ export async function streamByok(config: ByokConfig, request: ChatRequest): Prom
     })
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error
-    throw new Error(config.kind === 'selfhosted'
-      ? 'Impossibile raggiungere il server AI. Controlla indirizzo IP e porta.'
-      : 'Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
+    const err = new Error(config.kind === 'selfhosted' ? 'error.selfhostedUnreachable' : 'error.byokUnreachable')
+    ;(err as Error & { code?: string }).code = err.message
+    throw err
   }
 
   if (!response.ok) {
@@ -90,12 +90,18 @@ export async function streamByok(config: ByokConfig, request: ChatRequest): Prom
     } catch {
       detail = response.statusText
     }
-    const label = config.kind === 'selfhosted' ? 'Errore server' : 'Errore provider'
-    throw new Error(`${label} (${response.status})${detail ? `: ${detail}` : ''}`)
+    const prefix = config.kind === 'selfhosted' ? 'error.serverPrefix' : 'error.providerPrefix'
+    const err = new Error(`${prefix}|${response.status}|${detail}`)
+    ;(err as Error & { code?: string }).code = prefix
+    throw err
   }
 
   const reader = response.body?.getReader()
-  if (!reader) throw new Error('Streaming non disponibile dal provider.')
+  if (!reader) {
+    const err = new Error('error.streamingUnavailable')
+    ;(err as Error & { code?: string }).code = err.message
+    throw err
+  }
 
   const decoder = new TextDecoder()
   let buffer = ''
@@ -187,9 +193,9 @@ export async function completeByok(config: ByokConfig, request: ChatRequest): Pr
     })
   } catch (error) {
     if ((error as Error)?.name === 'AbortError') throw error
-    throw new Error(config.kind === 'selfhosted'
-      ? 'Impossibile raggiungere il server AI. Controlla indirizzo IP e porta.'
-      : 'Impossibile raggiungere il provider BYOK. Controlla URL e chiave API.')
+    const err = new Error(config.kind === 'selfhosted' ? 'error.selfhostedUnreachable' : 'error.byokUnreachable')
+    ;(err as Error & { code?: string }).code = err.message
+    throw err
   }
 
   if (!response.ok) {
@@ -201,8 +207,10 @@ export async function completeByok(config: ByokConfig, request: ChatRequest): Pr
     } catch {
       detail = response.statusText
     }
-    const label = config.kind === 'selfhosted' ? 'Errore server' : 'Errore provider'
-    throw new Error(`${label} (${response.status})${detail ? `: ${detail}` : ''}`)
+    const prefix = config.kind === 'selfhosted' ? 'error.serverPrefix' : 'error.providerPrefix'
+    const err = new Error(`${prefix}|${response.status}|${detail}`)
+    ;(err as Error & { code?: string }).code = prefix
+    throw err
   }
 
   const data = (await response.json()) as {

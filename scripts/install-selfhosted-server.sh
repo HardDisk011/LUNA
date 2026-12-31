@@ -4,19 +4,24 @@ set -euo pipefail
 # LUNA Self-Hosted AI server installer (Linux only, systemd + Ollama + LUNA gateway)
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-selfhosted-server.sh | sudo bash
-#   sudo bash scripts/install-selfhosted-server.sh [--port 3210] [--model qwen2.5:3b] [--token SECRET] [--no-pull] [--uninstall]
+#   sudo bash scripts/install-selfhosted-server.sh [--port 3210] [--model qwen2.5:3b] [--token SECRET] [--no-token] [--no-pull] [--uninstall]
 
 PORT="3210"
+PORT_SET=0
 MODEL="qwen2.5:3b"
 INSTALL_DIR="/opt/luna-selfhosted"
 OLLAMA_HOST="http://127.0.0.1:11434"
+OLLAMA_HOST_SET=0
 TOKEN=""
+TOKEN_SET=0
+NO_TOKEN=0
 GATEWAY_URL="${LUNA_SELFHOSTED_GATEWAY_URL:-}"
 PULL=1
 UNINSTALL=0
 PURGE_OLLAMA=0
 
 DEFAULT_GATEWAY_URL="https://raw.githubusercontent.com/HardDisk011/LUNA/${LUNA_REF:-main}/scripts/luna-selfhosted-server.py"
+DEFAULT_QR_URL="https://raw.githubusercontent.com/HardDisk011/LUNA/${LUNA_REF:-main}/scripts/luna_qr.py"
 
 log() { printf '[luna-selfhosted] %s\n' "$*"; }
 err() { printf '[luna-selfhosted] ERROR: %s\n' "$*" >&2; exit 1; }
@@ -27,27 +32,32 @@ usage() {
 LUNA Self-Hosted server installer (Linux)
 
 Options:
-  --port PORT          Gateway port on the LAN (default: 3210)
+  --port PORT          Gateway port on the LAN (default: 3210; on update keeps existing port)
   --model MODEL        Ollama model to pull when using local Ollama (default: qwen2.5:3b)
   --no-pull            Do not download a model now
   --dir PATH           Install directory (default: /opt/luna-selfhosted)
-  --token TOKEN        Optional Bearer token required by the gateway (set the same value in the app)
+  --token TOKEN        Bearer token required by the gateway; stored in luna.env
+  --no-token           Explicitly disable authentication (LAN/VPN only, not recommended)
   --ollama-host URL    Upstream Ollama URL (default: http://127.0.0.1:11434; skips local Ollama setup)
   --gateway-url URL    Override the gateway download URL (or set LUNA_SELFHOSTED_GATEWAY_URL)
   --uninstall          Remove the LUNA gateway service and files
   --purge-ollama       With --uninstall, also remove Ollama
   -h, --help           Show this help
+
+On a fresh install a random token is generated automatically and printed once.
+Re-running the installer updates the gateway while preserving port, token and Ollama URL.
 EOF
 }
 
 while [ $# -gt 0 ]; do
   case "$1" in
-    --port) PORT="${2:-}"; shift 2 ;;
+    --port) PORT="${2:-}"; PORT_SET=1; shift 2 ;;
     --model) MODEL="${2:-}"; shift 2 ;;
     --no-pull) PULL=0; shift ;;
     --dir) INSTALL_DIR="${2:-}"; shift 2 ;;
-    --token) TOKEN="${2:-}"; shift 2 ;;
-    --ollama-host) OLLAMA_HOST="${2:-}"; shift 2 ;;
+    --token) TOKEN="${2:-}"; TOKEN_SET=1; shift 2 ;;
+    --no-token) NO_TOKEN=1; shift ;;
+    --ollama-host) OLLAMA_HOST="${2:-}"; OLLAMA_HOST_SET=1; shift 2 ;;
     --gateway-url) GATEWAY_URL="${2:-}"; shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
     --purge-ollama) PURGE_OLLAMA=1; shift ;;
@@ -66,6 +76,7 @@ case "$TOKEN" in
   '' ) ;;
   *[!A-Za-z0-9._~+/=-]*) err "Il token può contenere solo caratteri alfanumerici e . _ ~ + / - =" ;;
 esac
+[ "$TOKEN_SET" -eq 0 ] || [ "$NO_TOKEN" -eq 0 ] || err "Usa --token oppure --no-token, non entrambi."
 [ -z "$GATEWAY_URL" ] || case "$GATEWAY_URL" in
   http://*|https://*) ;;
   *) err "URL del gateway non valido: $GATEWAY_URL" ;;
@@ -74,18 +85,43 @@ command -v systemctl >/dev/null 2>&1 || err "Systemd è richiesto (systemctl non
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 LOCAL_GATEWAY=""
+LOCAL_QR=""
 if [ -n "${BASH_SOURCE[0]:-}" ] && [ -f "${BASH_SOURCE[0]}" ]; then
   LOCAL_GATEWAY="$SCRIPT_DIR/luna-selfhosted-server.py"
+  LOCAL_QR="$SCRIPT_DIR/luna_qr.py"
 fi
 UNIT="/etc/systemd/system/luna-selfhosted.service"
 OLLAMA_DROPIN_DIR="/etc/systemd/system/ollama.service.d"
 OLLAMA_DROPIN="$OLLAMA_DROPIN_DIR/luna-selfhosted.conf"
 ENV_FILE="$INSTALL_DIR/luna.env"
+QR_FILE="$INSTALL_DIR/luna_qr.py"
 OLLAMA_HOST="${OLLAMA_HOST%/}"
+
+# Preserve existing settings on re-runs (idempotent updates).
+if [ -f "$ENV_FILE" ]; then
+  # shellcheck disable=SC1090,SC1091
+  set -a; source "$ENV_FILE"; set +a
+  if [ "$PORT_SET" -eq 0 ] && [ -n "${LUNA_SELFHOSTED_PORT:-}" ]; then
+    PORT="$LUNA_SELFHOSTED_PORT"
+  fi
+  if [ "$OLLAMA_HOST_SET" -eq 0 ] && [ -n "${LUNA_SELFHOSTED_OLLAMA:-}" ]; then
+    OLLAMA_HOST="${LUNA_SELFHOSTED_OLLAMA%/}"
+  fi
+  if [ "$TOKEN_SET" -eq 0 ] && [ "$NO_TOKEN" -eq 0 ]; then
+    TOKEN="${LUNA_SELFHOSTED_TOKEN:-}"
+  fi
+  log "Configurazione esistente trovata in $ENV_FILE (porta ${PORT})."
+fi
+
 case "$OLLAMA_HOST" in
   http://127.0.0.1:11434|http://localhost:11434) LOCAL_OLLAMA=1 ;;
   *) LOCAL_OLLAMA=0 ;;
 esac
+
+case "$PORT" in
+  ''|*[!0-9]*) err "Porta non valida: $PORT" ;;
+esac
+[ "$PORT" -ge 1 ] && [ "$PORT" -le 65535 ] || err "Porta fuori intervallo: $PORT"
 
 install_deps() {
   local pkgs=()
@@ -111,7 +147,9 @@ install_deps() {
 
 configure_firewall() {
   local action="$1"
-  if have ufw && ufw status 2>/dev/null | grep -qi '^Status: active'; then
+  local ufw_status=""
+  if have ufw; then ufw_status="$(ufw status 2>/dev/null || true)"; fi
+  if [ -n "$ufw_status" ] && grep -qi '^Status: active' <<< "$ufw_status"; then
     log "Porta $PORT/tcp con ufw ($action)..."
     if [ "$action" = "allow" ]; then
       ufw allow "${PORT}/tcp" >/dev/null || log "NOTA: apri manualmente la porta $PORT/tcp con ufw."
@@ -174,6 +212,14 @@ fi
 chmod 755 "$INSTALL_DIR/server.py"
 grep -q 'LUNA Self-Hosted AI gateway' "$INSTALL_DIR/server.py" || err "File gateway non valido."
 
+# QR helper is optional: only needed to display the pairing QR in the terminal.
+if [ -f "$LOCAL_QR" ]; then
+  install -m 755 "$LOCAL_QR" "$QR_FILE"
+elif have curl; then
+  curl -fsSL "$DEFAULT_QR_URL" -o "$QR_FILE" 2>/dev/null || rm -f "$QR_FILE"
+fi
+[ ! -f "$QR_FILE" ] || chmod 755 "$QR_FILE"
+
 if [ "$LOCAL_OLLAMA" -eq 1 ]; then
   if ! have ollama; then
     log "Installazione Ollama..."
@@ -199,6 +245,22 @@ CONF
   curl -fsS http://127.0.0.1:11434/api/tags >/dev/null 2>&1 || err "Ollama non risponde su 127.0.0.1:11434."
 else
   log "Uso Ollama remoto: $OLLAMA_HOST (installazione locale di Ollama saltata)."
+fi
+
+if [ "$NO_TOKEN" -eq 1 ]; then
+  TOKEN=""
+  GENERATED_TOKEN=0
+elif [ "$TOKEN_SET" -eq 0 ]; then
+  # Preserve existing token (including empty) on updates; generate only on fresh install.
+  if [ -z "$TOKEN" ] && [ ! -f "$ENV_FILE" ]; then
+    TOKEN="$(python3 -c 'import secrets; print(secrets.token_urlsafe(24))')"
+    log "Token di accesso generato automaticamente (verrà mostrato una sola volta)."
+    GENERATED_TOKEN=1
+  else
+    GENERATED_TOKEN=0
+  fi
+else
+  GENERATED_TOKEN=0
 fi
 
 PYTHON_BIN="$(command -v python3)"
@@ -250,16 +312,31 @@ configure_firewall allow
 sleep 1
 curl -fsS "http://127.0.0.1:${PORT}/health" || err "Il gateway non risponde sulla porta ${PORT}: controlla 'journalctl -u luna-selfhosted -n 50'."
 
+IP_ADDR="$(lan_addresses | sort -u | head -n 1 || true)"
+PAIR_URL="http://${IP_ADDR:-<IP-del-server>}:${PORT}/pair"
+if [ -n "$TOKEN" ]; then
+  PAIR_URL="${PAIR_URL}#token=${TOKEN}"
+fi
+
 echo
 log "Installazione completata."
 log "Gateway: http://<IP-del-server>:${PORT}/v1  (health: /health)"
 if [ -n "$TOKEN" ]; then
-  log "Autenticazione attiva: inserisci lo stesso token nell'app LUNA Selfhosted (Impostazioni -> Token di accesso)."
+  if [ "${GENERATED_TOKEN:-0}" -eq 1 ]; then
+    log "TOKEN GENERATO (salvalo ora, non viene mostrato di nuovo): ${TOKEN}"
+  else
+    log "Autenticazione attiva: inserisci lo stesso token nell'app LUNA Selfhosted (Impostazioni -> Token di accesso)."
+  fi
 else
   log "Nessun token configurato: esponi la porta ${PORT}/tcp solo su LAN/VPN attendibile (es. Tailscale)."
 fi
 printf '[luna-selfhosted] Indirizzi IP locali:\n'
 lan_addresses | sort -u | sed 's/^/  /'
 echo
-log "Sull'app Android 'LUNA Selfhosted': Impostazioni -> Provider AI -> Indirizzo server, es. 192.168.1.10:${PORT}"
+if [ -n "$TOKEN" ] && [ -f "$QR_FILE" ]; then
+  log "Abbinamento rapido: inquadra questo QR con l'app LUNA Selfhosted (Impostazioni -> Abbinamento rapido):"
+  python3 "$QR_FILE" "$PAIR_URL" || true
+  echo
+fi
+log "Link di abbinamento (oppure incollalo nell'app): ${PAIR_URL}"
 log "Comandi utili: systemctl status luna-selfhosted | journalctl -u luna-selfhosted -f | ollama list"

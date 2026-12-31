@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ChevronRight, RotateCcw, Sparkles, Trophy, X } from 'lucide-react'
 
 import { completeAI } from '../lib/ai'
+import { useI18n } from '../lib/i18n'
 import { parseQuiz, type QuizQuestion } from '../lib/markdown'
 import { QUIZ_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
@@ -16,6 +17,7 @@ interface QuizProps {
 }
 
 export function Quiz({ files, model, settings, onClose }: QuizProps) {
+  const { t } = useI18n()
   const [questions, setQuestions] = useState<QuizQuestion[]>([])
   const [count, setCount] = useState(5)
   const [index, setIndex] = useState(0)
@@ -67,18 +69,18 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
         signal: controller.signal,
       })
       const parsed = parseQuiz(response.content)
-      if (!parsed.length) throw new Error('Il modello non ha prodotto domande leggibili.')
+      if (!parsed.length) throw new Error(t('quiz.noQuestions'))
       setQuestions(parsed)
     } catch (caught) {
       if (abortRef.current !== controller) return
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Generazione non riuscita.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('quiz.generationFailed'))
     } finally {
       if (abortRef.current !== controller) return
       setLoading(false)
       abortRef.current = null
     }
-  }, [count, files, model, settings])
+  }, [count, files, model, settings, t])
 
   useEffect(() => {
     generateRef.current = generate
@@ -110,14 +112,14 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
 
   return (
     <Modal
-      title="Quiz di studio"
-      subtitle="Domande a scelta multipla generate dal documento allegato."
+      title={t('quiz.title')}
+      subtitle={t('quiz.subtitle')}
       onClose={onClose}
       wide
     >
       <div className="generator-controls">
         <label>
-          Domande
+          {t('quiz.questions')}
           <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
             {[3, 5, 8, 10, 12, 16, 20].map((value) => (
               <option key={value} value={value}>
@@ -127,14 +129,14 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
           </select>
         </label>
         <button type="button" className="ghost-button" disabled={loading} onClick={() => void generate()}>
-          <RotateCcw size={14} /> Rigenera
+          <RotateCcw size={14} /> {t('common.regenerate')}
         </button>
       </div>
 
       {loading && (
         <div className="study-loading">
           <Sparkles size={24} className="spin" />
-          <p>L.U.N.A. sta preparando il quiz…</p>
+          <p>{t('quiz.preparing')}</p>
         </div>
       )}
 
@@ -142,7 +144,7 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
         <div className="study-error">
           <p>{error}</p>
           <button type="button" className="primary-button" onClick={() => void generate()}>
-            <RotateCcw size={14} /> Riprova
+            <RotateCcw size={14} /> {t('quiz.retry')}
           </button>
         </div>
       )}
@@ -151,24 +153,24 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
         <div className="quiz-result">
           <Trophy size={28} />
           <h3>{score} / {questions.length}</h3>
-          <p>Hai risposto in {seconds} secondi.</p>
+          <p>{t('quiz.answeredIn', { seconds })}</p>
           {wrong.length > 0 ? (
             <div className="quiz-review">
-              <h4>Da ripassare</h4>
+              <h4>{t('quiz.toReview')}</h4>
               {wrong.map((item, position) => (
                 <div key={position} className="quiz-review-item">
                   <strong>{item.domanda}</strong>
-                  <span>Risposta corretta: {item.opzioni[item.corretta]}</span>
+                  <span>{t('quiz.correctAnswer', { answer: item.opzioni[item.corretta] })}</span>
                   {item.spiegazione && <p>{item.spiegazione}</p>}
                 </div>
               ))}
             </div>
           ) : (
-            <p className="quiz-perfect">Tutto giusto! 🔝</p>
+            <p className="quiz-perfect">{t('quiz.perfect')}</p>
           )}
           <div className="study-navigation">
             <button type="button" className="ghost-button" onClick={() => void generate()}>
-              <RotateCcw size={14} /> Nuovo quiz
+              <RotateCcw size={14} /> {t('quiz.newQuiz')}
             </button>
           </div>
         </div>
@@ -183,7 +185,7 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
                   key={position}
                   type="button"
                   className={`study-dot${position === index ? ' study-dot--active' : ''}${position < index ? ' study-dot--done' : ''}`}
-                  aria-label={`Domanda ${position + 1}`}
+                  aria-label={t('quiz.questionAria', { n: position + 1 })}
                 />
               ))}
             </div>
@@ -191,7 +193,7 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
           </div>
 
           <div className="quiz-question">
-            <span className="section-label">// DOMANDA {index + 1}</span>
+            <span className="section-label">// {t('quiz.questionLabel', { n: index + 1 })}</span>
             <p>{question.domanda}</p>
           </div>
 
@@ -220,10 +222,10 @@ export function Quiz({ files, model, settings, onClose }: QuizProps) {
           {selected !== null && (
             <div className="quiz-feedback">
               <p>
-                {selected === question.corretta ? 'Giusto.' : 'Non proprio.'} {question.spiegazione}
+                {selected === question.corretta ? t('quiz.correct') : t('quiz.incorrect')} {question.spiegazione}
               </p>
               <button type="button" className="primary-button" onClick={next}>
-                {index + 1 >= questions.length ? 'Vedi risultato' : 'Avanti'} <ChevronRight size={14} />
+                {index + 1 >= questions.length ? t('quiz.seeResult') : t('common.next')} <ChevronRight size={14} />
               </button>
             </div>
           )}

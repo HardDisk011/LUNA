@@ -2,7 +2,7 @@
 
 **L.U.N.A.** (Learning Unified Neural Assistant) is a local-first study assistant built around a React/Vite frontend, a Python FastAPI backend, and a set of platform-specific wrappers. It helps you read and annotate documents, chat with AI models, generate quizzes and flashcards, review with spaced repetition, and keep notes — without depending on a hosted L.U.N.A. service.
 
-Current version: **2.2.0** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
+Current version: **2.3.0** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
 
 > There is no L.U.N.A. cloud account. Where your data and your model inference live depends on the edition you choose (see the edition matrix below).
 
@@ -38,6 +38,7 @@ All editions ship the same React frontend and share these capabilities (some dep
 - **Artifacts and exports** — markdown/artifact parsing, session export, and native share sheet on Android.
 - **Accessibility & theming** — four accent themes, UI scaling, high-contrast mode, reduced motion, dark UI.
 - **Six UI languages** — Italian, English, Spanish, French, German, Portuguese.
+- **Local backup/restore** — export/import a JSON backup of chats, notes, flashcards, settings, and annotations from Settings.
 
 ## Architecture
 
@@ -311,17 +312,20 @@ Installer options:
 ```bash
 sudo bash scripts/install-selfhosted-server.sh --port 3210 --model qwen2.5:3b
 sudo bash scripts/install-selfhosted-server.sh --token MySecretToken
+sudo bash scripts/install-selfhosted-server.sh --no-token             # disable auth (LAN/VPN only, not recommended)
 sudo bash scripts/install-selfhosted-server.sh --ollama-host http://192.168.1.5:11434
 sudo bash scripts/install-selfhosted-server.sh --gateway-url https://example.com/luna-selfhosted-server.py
 sudo bash scripts/install-selfhosted-server.sh --no-pull
 sudo bash scripts/install-selfhosted-server.sh --dir /srv/luna-selfhosted
-sudo bash scripts/install-selfhosted-server.sh --uninstall          # add --purge-ollama to remove Ollama too
+sudo bash scripts/install-selfhosted-server.sh --uninstall            # add --purge-ollama to remove Ollama too
 ```
+
+The installer is idempotent: re-running it updates the gateway while preserving the existing port/token/Ollama URL (unless you pass explicit options). On a fresh install it generates a random access token and prints a pairing QR/link for the Android app.
 
 | Installer option / env var | Default | Description |
 |---|---|---|
 | `--port` / `LUNA_SELFHOSTED_PORT` | `3210` | LAN port of the gateway |
-| `--token` / `LUNA_SELFHOSTED_TOKEN` | empty | Optional Bearer token; set the same value in the app |
+| `--token` / `LUNA_SELFHOSTED_TOKEN` | generated on fresh install | Bearer token; set the same value in the app. Use `--no-token` to disable auth |
 | `--ollama-host` / `LUNA_SELFHOSTED_OLLAMA` | `http://127.0.0.1:11434` | Upstream Ollama URL (a non-local URL skips local Ollama setup) |
 | `--model` | `qwen2.5:3b` | Ollama model pulled during local installation |
 | `--dir` | `/opt/luna-selfhosted` | Install directory (used for both install and `--uninstall`) |

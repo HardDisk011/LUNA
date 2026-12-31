@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { BookOpen, ChevronLeft, ChevronRight, RotateCcw, Sparkles } from 'lucide-react'
 
 import { completeAI } from '../lib/ai'
+import { useI18n } from '../lib/i18n'
 import { parseFlashcards } from '../lib/markdown'
 import { STUDY_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
@@ -22,6 +23,7 @@ interface Card {
 }
 
 export function Study({ files, model, settings, onAddToReview, onClose }: StudyProps) {
+  const { t } = useI18n()
   const [cards, setCards] = useState<Card[]>([])
   const [count, setCount] = useState(6)
   const [index, setIndex] = useState(0)
@@ -67,18 +69,18 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
         signal: controller.signal,
       })
       const parsed = parseFlashcards(response.content)
-      if (!parsed.length) throw new Error('Il modello non ha prodotto flashcard leggibili.')
+      if (!parsed.length) throw new Error(t('study.noCards'))
       setCards(parsed)
     } catch (caught) {
       if (abortRef.current !== controller) return
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Generazione non riuscita.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('study.generationFailed'))
     } finally {
       if (abortRef.current !== controller) return
       setLoading(false)
       abortRef.current = null
     }
-  }, [count, files, model, settings])
+  }, [count, files, model, settings, t])
 
   useEffect(() => {
     generateRef.current = generate
@@ -93,14 +95,14 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
 
   return (
     <Modal
-      title="Modalità studio"
-      subtitle="Flashcard generate dai documenti allegati."
+      title={t('study.title')}
+      subtitle={t('study.subtitle')}
       onClose={onClose}
       wide
     >
       <div className="generator-controls">
         <label>
-          Flashcard
+          {t('study.flashcards')}
           <select value={count} onChange={(event) => setCount(Number(event.target.value))}>
             {[4, 6, 8, 10, 12, 16, 20].map((value) => (
               <option key={value} value={value}>
@@ -110,7 +112,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
           </select>
         </label>
         <button type="button" className="ghost-button" disabled={loading} onClick={() => void generate()}>
-          <RotateCcw size={14} /> Rigenera
+          <RotateCcw size={14} /> {t('common.regenerate')}
         </button>
         <button
           type="button"
@@ -121,14 +123,14 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
             setAdded(true)
           }}
         >
-          <BookOpen size={14} /> {added ? 'Aggiunte al ripasso' : 'Aggiungi al ripasso'}
+          <BookOpen size={14} /> {added ? t('study.addedToReview') : t('study.addToReview')}
         </button>
       </div>
 
       {loading && (
         <div className="study-loading">
           <Sparkles size={24} className="spin" />
-          <p>L.U.N.A. sta preparando le flashcard…</p>
+          <p>{t('study.preparing')}</p>
         </div>
       )}
 
@@ -136,7 +138,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
         <div className="study-error">
           <p>{error}</p>
           <button type="button" className="primary-button" onClick={() => void generate()}>
-            <RotateCcw size={14} /> Riprova
+            <RotateCcw size={14} /> {t('study.retry')}
           </button>
         </div>
       )}
@@ -149,7 +151,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
                 key={position}
                 type="button"
                 className={`study-dot${position === index ? ' study-dot--active' : ''}${position < index ? ' study-dot--done' : ''}`}
-                aria-label={`Flashcard ${position + 1}`}
+                aria-label={t('study.cardAria', { n: position + 1 })}
               />
             ))}
           </div>
@@ -159,9 +161,9 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
             className={`study-card${flipped ? ' study-card--flipped' : ''}`}
             onClick={() => setFlipped((current) => !current)}
           >
-            <span className="section-label">// {flipped ? 'RISPOSTA' : 'DOMANDA'}</span>
+            <span className="section-label">// {flipped ? t('study.answer') : t('study.question')}</span>
             <p>{flipped ? card.risposta : card.domanda}</p>
-            <small>{flipped ? 'Clicca per tornare alla domanda' : 'Clicca per mostrare la risposta'}</small>
+            <small>{flipped ? t('study.clickQuestion') : t('study.clickAnswer')}</small>
           </button>
 
           <div className="study-navigation">
@@ -174,7 +176,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
                 setFlipped(false)
               }}
             >
-              <ChevronLeft size={14} /> Indietro
+              <ChevronLeft size={14} /> {t('common.back')}
             </button>
             <span className="muted">{index + 1} / {cards.length}</span>
             <button
@@ -186,7 +188,7 @@ export function Study({ files, model, settings, onAddToReview, onClose }: StudyP
                 setFlipped(false)
               }}
             >
-              Avanti <ChevronRight size={14} />
+              {t('common.next')} <ChevronRight size={14} />
             </button>
           </div>
         </div>

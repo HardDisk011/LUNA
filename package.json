@@ -1,7 +1,7 @@
 {
   "name": "luna",
   "private": true,
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "Assistente di studio locale con frontend React e backend Python",
   "author": {
     "name": "HardDisk011",
@@ -147,12 +147,16 @@
   "devDependencies": {
     "@capacitor/assets": "^4.0.0",
     "@capacitor/cli": "^6.2.0",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.3",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
     "concurrently": "^10.1.0",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "jsdom": "^31.3.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.0",
     "vitest": "^3.2.7",

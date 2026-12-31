@@ -5,11 +5,16 @@ Lightweight, stdlib-only OpenAI-compatible HTTP server that exposes a local
 Ollama instance to the LUNA Self-Hosted Android app over the LAN.
 
 Endpoints:
-  GET  /health               status + Ollama reachability
-  GET  /v1/models            OpenAI-compatible model list
-  POST /v1/chat/completions  OpenAI-compatible chat (streaming SSE + JSON)
-  GET  /api/tags             Ollama-compatible model list
-  POST /api/chat             Ollama-compatible chat passthrough
+  GET    /health               status + Ollama reachability (unauthenticated)
+  GET    /v1/models            OpenAI-compatible model list
+  POST   /v1/chat/completions  OpenAI-compatible chat (streaming SSE + JSON)
+  POST   /v1/embeddings        OpenAI-compatible embeddings
+  GET    /api/tags             Ollama-compatible model list
+  GET    /api/ps               Ollama-compatible running models
+  POST   /api/chat             Ollama-compatible chat passthrough (NDJSON)
+  POST   /api/generate         Ollama-compatible generate passthrough
+  POST   /api/embeddings       Ollama-compatible embeddings
+  DELETE /api/delete           Ollama-compatible model deletion
 
 Configuration (environment):
   LUNA_SELFHOSTED_HOST   bind address (default 0.0.0.0)
@@ -49,10 +54,15 @@ class UpstreamError(Exception):
         self.message = message
 
 
-def ollama_open(path: str, payload: dict | None = None, timeout: float = CHAT_TIMEOUT):
+class ClientDisconnected(Exception):
+    """The peer closed the connection while a response was streaming."""
+
+
+def ollama_open(path: str, payload: dict | None = None, timeout: float = CHAT_TIMEOUT, method: str | None = None):
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     headers = {"Content-Type": "application/json"} if data else {}
-    req = urllib.request.Request(f"{OLLAMA}{path}", data=data, headers=headers, method="POST" if data else "GET")
+    verb = method or ("POST" if data else "GET")
+    req = urllib.request.Request(f"{OLLAMA}{path}", data=data, headers=headers, method=verb)
     try:
         return urllib.request.urlopen(req, timeout=timeout)
     except urllib.error.HTTPError as exc:
@@ -63,11 +73,11 @@ def ollama_open(path: str, payload: dict | None = None, timeout: float = CHAT_TI
             detail = raw
         raise UpstreamError(exc.code, f"Ollama: {detail}") from exc
     except urllib.error.URLError as exc:
-        raise UpstreamError(502, f"Ollama non raggiungibile ({OLLAMA}): {exc.reason}") from exc
+        raise UpstreamError(502, f"Ollama unreachable ({OLLAMA}): {exc.reason}") from exc
 
 
-def ollama_json(path: str, payload: dict | None = None, timeout: float = MODEL_TIMEOUT) -> dict:
-    with ollama_open(path, payload, timeout) as response:
+def ollama_json(path: str, payload: dict | None = None, timeout: float = MODEL_TIMEOUT, method: str | None = None) -> dict:
+    with ollama_open(path, payload, timeout, method) as response:
         return json.loads(response.read().decode("utf-8", "replace"))
 
 
@@ -109,7 +119,7 @@ def chat_payload(body: dict) -> dict:
     if not model:
         tags = ollama_tags()
         if not tags:
-            raise UpstreamError(400, "Nessun modello installato sul server (esegui: ollama pull qwen2.5:3b)")
+            raise UpstreamError(400, "No model installed on the server (run: ollama pull qwen2.5:3b)")
         model = tags[0]["name"]
     payload: dict = {
         "model": model,
@@ -135,6 +145,26 @@ def chat_payload(body: dict) -> dict:
     return payload
 
 
+def embedding_payload(body: dict) -> dict:
+    """Translate an OpenAI /api/embeddings request into Ollama's /api/embed format."""
+    model = str(body.get("model") or "").strip()
+    if not model:
+        tags = ollama_tags()
+        if not tags:
+            raise UpstreamError(400, "No model installed on the server (run: ollama pull nomic-embed-text)")
+        model = tags[0]["name"]
+    raw_input = body.get("input", body.get("prompt"))
+    if isinstance(raw_input, str):
+        texts = [raw_input]
+    elif isinstance(raw_input, list) and all(isinstance(item, str) for item in raw_input):
+        texts = raw_input
+    else:
+        raise UpstreamError(400, "Invalid embeddings input: expected a string or a list of strings")
+    if not texts:
+        raise UpstreamError(400, "Empty embeddings input")
+    return {"model": model, "input": texts}
+
+
 def openai_models() -> dict:
     return {
         "object": "list",
@@ -152,7 +182,7 @@ def openai_models() -> dict:
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "LUNA-SelfHosted/1.0"
+    server_version = "LUNA-SelfHosted/1.1"
     protocol_version = "HTTP/1.0"
 
     def log_message(self, format: str, *args) -> None:
@@ -161,7 +191,7 @@ class Handler(BaseHTTPRequestHandler):
     def _headers(self, content_type: str = "application/json") -> None:
         self.send_header("Content-Type", content_type)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization")
         self.send_header("Access-Control-Expose-Headers", "X-LUNA-Server")
         self.send_header("X-LUNA-Server", "selfhosted")
@@ -184,6 +214,44 @@ class Handler(BaseHTTPRequestHandler):
         expected = f"Bearer {TOKEN}"
         return hmac.compare_digest(self.headers.get("Authorization", "").strip(), expected)
 
+    def _read_json(self) -> dict:
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            raise UpstreamError(400, "Invalid Content-Length")
+        if length < 0 or length > MAX_BODY_BYTES:
+            raise UpstreamError(413, "Request body too large")
+        if not length:
+            return {}
+        try:
+            body = json.loads(self.rfile.read(length).decode("utf-8"))
+        except (ValueError, UnicodeDecodeError):
+            raise UpstreamError(400, "Invalid JSON body")
+        if not isinstance(body, dict):
+            raise UpstreamError(400, "Invalid JSON body")
+        return body
+
+    def _write_sse(self, text: str) -> None:
+        try:
+            self.wfile.write(text.encode("utf-8"))
+            self.wfile.flush()
+        except (BrokenPipeError, ConnectionResetError, OSError) as exc:
+            raise ClientDisconnected from exc
+
+    def _stream_ndjson(self, path: str, payload: dict) -> None:
+        self.send_response(200)
+        self._headers("application/x-ndjson")
+        self.end_headers()
+        with ollama_open(path, payload) as upstream:
+            for line in upstream:
+                if not line.strip():
+                    continue
+                try:
+                    self.wfile.write(line)
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, OSError):
+                    return  # Client stopped generation; leaving `with` closes the upstream stream.
+
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self._headers()
@@ -192,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         path = urllib.parse.urlparse(self.path).path
-        if path == "/health" or path == "/":
+        if path in ("/health", "/"):
             try:
                 models = ollama_tags()
                 self._json(200, {
@@ -209,8 +277,27 @@ class Handler(BaseHTTPRequestHandler):
                     "error": exc.message,
                 })
             return
+        if path == "/pair":
+            page = (
+                "<!doctype html><html lang='en'><meta charset='utf-8'>"
+                "<meta name='viewport' content='width=device-width,initial-scale=1'>"
+                "<title>LUNA Self-Hosted pairing</title>"
+                "<body style='font:16px system-ui,sans-serif;background:#101218;color:#e8ecf4;"
+                "display:grid;place-items:center;min-height:100vh;margin:0;padding:24px;text-align:center'>"
+                "<div><h1>LUNA Self-Hosted</h1>"
+                "<p>Open the <b>LUNA Selfhosted</b> app on your phone, go to "
+                "<b>Settings → Quick pairing (QR)</b> and paste this link.</p>"
+                "<p style='opacity:.7'>If you scanned the QR code printed by the server, "
+                "the pairing link (including the access token) is already filled in.</p></div></body></html>"
+            ).encode("utf-8")
+            self.send_response(200)
+            self._headers("text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(page)))
+            self.end_headers()
+            self.wfile.write(page)
+            return
         if not self._authorized():
-            self._error(401, "Token non valido.")
+            self._error(401, "Invalid token")
             return
         if path in ("/v1/models", "/models"):
             try:
@@ -224,27 +311,105 @@ class Handler(BaseHTTPRequestHandler):
             except UpstreamError as exc:
                 self._error(exc.status, exc.message)
             return
-        self._error(404, "Endpoint non trovato.")
+        if path == "/api/ps":
+            try:
+                self._json(200, ollama_json("/api/ps"))
+            except UpstreamError as exc:
+                self._error(exc.status, exc.message)
+            return
+        self._error(404, "Endpoint not found")
+
+    def do_DELETE(self) -> None:
+        if not self._authorized():
+            self._error(401, "Invalid token")
+            return
+        path = urllib.parse.urlparse(self.path).path
+        if path != "/api/delete":
+            self._error(404, "Endpoint not found")
+            return
+        try:
+            body = self._read_json()
+            if not body.get("model"):
+                raise UpstreamError(400, "Missing model name")
+            result = ollama_json("/api/delete", body, method="DELETE")
+            self._json(200, result or {"status": "ok"})
+        except UpstreamError as exc:
+            self._error(exc.status, exc.message)
 
     def do_POST(self) -> None:
         path = urllib.parse.urlparse(self.path).path
-        if path not in ("/v1/chat/completions", "/chat/completions", "/api/chat"):
-            self._error(404, "Endpoint non trovato.")
+        if path not in (
+            "/v1/chat/completions",
+            "/chat/completions",
+            "/api/chat",
+            "/api/generate",
+            "/v1/embeddings",
+            "/embeddings",
+            "/api/embeddings",
+        ):
+            self._error(404, "Endpoint not found")
             return
         if not self._authorized():
-            self._error(401, "Token non valido.")
+            self._error(401, "Invalid token")
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if length < 0 or length > MAX_BODY_BYTES:
-                raise UpstreamError(413, "Richiesta troppo grande.")
-            body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
-            if not isinstance(body, dict):
-                raise UpstreamError(400, "Richiesta JSON non valida.")
-            payload = chat_payload(body)
-        except (ValueError, json.JSONDecodeError) as exc:
-            self._error(400, f"JSON non valido: {exc}")
+            body = self._read_json()
+        except UpstreamError as exc:
+            self._error(exc.status, exc.message)
             return
+
+        if path in ("/v1/embeddings", "/embeddings", "/api/embeddings"):
+            try:
+                payload = embedding_payload(body)
+                data = ollama_json("/api/embed", payload)
+                vectors = data.get("embeddings") or []
+                if path == "/api/embeddings":
+                    if not vectors:
+                        raise UpstreamError(502, "Ollama returned no embedding")
+                    self._json(200, {"embedding": vectors[0]})
+                else:
+                    self._json(200, {
+                        "object": "list",
+                        "model": payload["model"],
+                        "data": [
+                            {"object": "embedding", "index": index, "embedding": vector}
+                            for index, vector in enumerate(vectors)
+                        ],
+                        "usage": {"prompt_tokens": 0, "total_tokens": 0},
+                    })
+            except UpstreamError as exc:
+                self._error(exc.status, exc.message)
+            except (KeyError, TypeError, ValueError):
+                self._error(502, "Invalid embeddings response from Ollama")
+            return
+
+        if path == "/api/generate":
+            generate = {"model": body.get("model"), "prompt": body.get("prompt", ""), "stream": bool(body.get("stream", False))}
+            if body.get("system"):
+                generate["system"] = body["system"]
+            if isinstance(body.get("options"), dict):
+                generate["options"] = body["options"]
+            if not generate["model"]:
+                generate.pop("model")
+            try:
+                if generate["stream"]:
+                    self._stream_ndjson("/api/generate", generate)
+                else:
+                    result = ollama_json("/api/generate", generate)
+                    raw = json.dumps(result, ensure_ascii=False).encode("utf-8")
+                    self.send_response(200)
+                    self._headers()
+                    self.send_header("Content-Length", str(len(raw)))
+                    self.end_headers()
+                    self.wfile.write(raw)
+            except UpstreamError as exc:
+                self._error(exc.status, exc.message)
+            except ClientDisconnected:
+                pass
+            return
+
+        try:
+            payload = chat_payload(body)
         except UpstreamError as exc:
             self._error(exc.status, exc.message)
             return
@@ -262,8 +427,11 @@ class Handler(BaseHTTPRequestHandler):
                         self.end_headers()
                         for line in upstream:
                             if line.strip():
-                                self.wfile.write(line)
-                                self.wfile.flush()
+                                try:
+                                    self.wfile.write(line)
+                                    self.wfile.flush()
+                                except (BrokenPipeError, ConnectionResetError, OSError):
+                                    return  # Stop reading; `with` closes the upstream stream.
                     else:
                         raw = upstream.read()
                         self.send_response(200)
@@ -273,8 +441,10 @@ class Handler(BaseHTTPRequestHandler):
                         self.wfile.write(raw)
             except UpstreamError as exc:
                 self._error(exc.status, exc.message)
+            except ClientDisconnected:
+                pass
             except OSError as exc:
-                self._error(502, f"Errore dal server AI: {exc}")
+                self._error(502, f"AI server error: {exc}")
             return
 
         if payload["stream"]:
@@ -306,8 +476,7 @@ class Handler(BaseHTTPRequestHandler):
                                 "model": model,
                                 "choices": [{"index": 0, "delta": delta, "finish_reason": None}],
                             }
-                            self.wfile.write(f"data: {json.dumps(out, ensure_ascii=False)}\n\n".encode("utf-8"))
-                            self.wfile.flush()
+                            self._write_sse(f"data: {json.dumps(out, ensure_ascii=False)}\n\n")
                         if chunk.get("done"):
                             usage = {
                                 "prompt_tokens": chunk.get("prompt_eval_count", 0),
@@ -322,9 +491,8 @@ class Handler(BaseHTTPRequestHandler):
                                 "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
                                 "usage": usage,
                             }
-                            self.wfile.write(f"data: {json.dumps(final, ensure_ascii=False)}\n\n".encode("utf-8"))
-                            self.wfile.write(b"data: [DONE]\n\n")
-                            self.wfile.flush()
+                            self._write_sse(f"data: {json.dumps(final, ensure_ascii=False)}\n\n")
+                            self._write_sse("data: [DONE]\n\n")
                             done_sent = True
                 if not done_sent:
                     final = {
@@ -334,15 +502,15 @@ class Handler(BaseHTTPRequestHandler):
                         "model": model,
                         "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}],
                     }
-                    self.wfile.write(f"data: {json.dumps(final, ensure_ascii=False)}\n\n".encode("utf-8"))
-                    self.wfile.write(b"data: [DONE]\n\n")
-                    self.wfile.flush()
+                    self._write_sse(f"data: {json.dumps(final, ensure_ascii=False)}\n\n")
+                    self._write_sse("data: [DONE]\n\n")
+            except ClientDisconnected:
+                pass
             except (UpstreamError, json.JSONDecodeError, OSError) as exc:
                 message = exc.message if isinstance(exc, UpstreamError) else str(exc)
                 err = {"error": {"message": message, "type": "server_error"}}
-                self.wfile.write(f"data: {json.dumps(err, ensure_ascii=False)}\n\n".encode("utf-8"))
-                self.wfile.write(b"data: [DONE]\n\n")
-                self.wfile.flush()
+                self._write_sse(f"data: {json.dumps(err, ensure_ascii=False)}\n\n")
+                self._write_sse("data: [DONE]\n\n")
             return
 
         try:
@@ -381,10 +549,18 @@ class Handler(BaseHTTPRequestHandler):
         except UpstreamError as exc:
             self._error(exc.status, exc.message)
         except (json.JSONDecodeError, OSError) as exc:
-            self._error(502, f"Errore dal server AI: {exc}")
+            self._error(502, f"AI server error: {exc}")
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
+    args = sys.argv[1:] if argv is None else argv
+    if "--qr" in args:
+        from luna_qr import qr_ascii
+
+        link = os.environ.get("LUNA_SELFHOSTED_PAIR_URL") or f"http://<server-ip>:{PORT}/pair#token={TOKEN}"
+        print(qr_ascii(link))
+        print("Scan with the LUNA Selfhosted app (Settings -> Quick pairing), or enter:", link)
+        return
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     server.daemon_threads = True
     server.allow_reuse_address = True

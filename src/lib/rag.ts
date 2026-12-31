@@ -1,4 +1,4 @@
-import { embed } from './ollama'
+import { embed, embedWithConfig } from './ollama'
 import type { ContextFile } from './types'
 
 export interface TextChunk {
@@ -15,6 +15,11 @@ export interface ContextIndex {
   chunks: TextChunk[]
   vectors: number[][] | null
   mode: 'semantico' | 'lessicale'
+}
+
+export interface EmbedConfig {
+  baseUrl: string
+  apiKey?: string
 }
 
 const STOP = new Set([
@@ -39,109 +44,106 @@ export function chunkText(text: string, size = 900, overlap = 120): string[] {
   const chunks: string[] = []
   let start = 0
   while (start < clean.length) {
-    let end = Math.min(start + size, clean.length)
+    const end = Math.min(clean.length, start + size)
+    let cut = end
     if (end < clean.length) {
-      const cut = clean.lastIndexOf(' ', end)
-      if (cut > start + size / 2) end = cut
+      const window = clean.slice(start, end)
+      const breakAt = Math.max(window.lastIndexOf('\n'), window.lastIndexOf('. '))
+      if (breakAt > size * 0.55) cut = start + breakAt + 1
     }
-    const piece = clean.slice(start, end).trim()
-    if (piece) chunks.push(piece)
-    if (end >= clean.length) break
-    start = Math.max(start + 1, end - overlap)
+    chunks.push(clean.slice(start, cut).trim())
+    if (cut >= clean.length) break
+    start = Math.max(0, cut - overlap)
   }
-  return chunks
+  return chunks.filter(Boolean)
 }
 
-export async function buildContextIndex(files: ContextFile[], signal?: AbortSignal): Promise<ContextIndex> {
+export async function buildContextIndex(files: ContextFile[], signal?: AbortSignal, embedConfig?: EmbedConfig): Promise<ContextIndex> {
   const chunks = files.flatMap((file) =>
     chunkText(file.text).map((text, index) => ({
-      id: `${file.name}:${index}`,
+      id: `${file.name}-${index}`,
       file: file.name,
       text,
     })),
   )
 
-  if (!chunks.length) return { chunks, vectors: null, mode: 'lessicale' }
-  const vectors = await embed(chunks.map((chunk) => chunk.text), signal)
-  if (!vectors || vectors.length !== chunks.length) {
-    return { chunks, vectors: null, mode: 'lessicale' }
-  }
-  return { chunks, vectors, mode: 'semantico' }
+  const vectors = embedConfig?.baseUrl
+    ? await embedWithConfig(embedConfig, chunks.map((chunk) => chunk.text), signal)
+    : await embed(chunks.map((chunk) => chunk.text), signal)
+  return { chunks, vectors, mode: vectors ? 'semantico' : 'lessicale' }
 }
 
-const cosine = (a: number[], b: number[]) => {
-  const length = Math.min(a.length, b.length)
-  let dot = 0
-  let normA = 0
-  let normB = 0
-  for (let index = 0; index < length; index += 1) {
-    dot += a[index] * b[index]
-    normA += a[index] * a[index]
-    normB += b[index] * b[index]
-  }
-  return normA && normB ? dot / (Math.sqrt(normA) * Math.sqrt(normB)) : 0
+function dot(a: number[], b: number[]): number {
+  let sum = 0
+  for (let i = 0; i < a.length && i < b.length; i++) sum += a[i] * b[i]
+  return sum
 }
 
-const lexicalScore = (chunk: TextChunk, query: string[], all: TextChunk[]) => {
-  const words = tokenize(chunk.text)
-  if (!words.length || !query.length) return 0
-  const counts = new Map<string, number>()
-  for (const word of words) counts.set(word, (counts.get(word) ?? 0) + 1)
-
+function lexicalScore(query: string, text: string): number {
+  const terms = tokenize(query)
+  if (!terms.length) return 0
+  const hay = text.toLowerCase()
   let score = 0
-  for (const word of query) {
-    const frequency = counts.get(word) ?? 0
-    if (!frequency) continue
-    const documents = all.filter((item) => item.text.toLowerCase().includes(word)).length
-    score += (1 + Math.log(frequency)) * Math.log(1 + all.length / (1 + documents))
+  for (const term of terms) {
+    let at = 0
+    while (at < hay.length) {
+      const found = hay.indexOf(term, at)
+      if (found === -1) break
+      score += 1
+      at = found + term.length
+    }
   }
-  return score + (chunk.text.toLowerCase().includes(query.join(' ')) ? 2 : 0)
+  return score / Math.sqrt(text.length || 1)
 }
 
 export async function retrieve(
   index: ContextIndex,
   query: string,
-  limit = 6,
+  topK = 6,
   signal?: AbortSignal,
+  embedConfig?: EmbedConfig,
 ): Promise<RetrievedChunk[]> {
   if (!index.chunks.length) return []
 
-  if (index.vectors) {
-    const queryVector = await embed([query], signal)
+  if (index.vectors && index.vectors.length === index.chunks.length) {
+    const queryVector = embedConfig?.baseUrl
+      ? await embedWithConfig(embedConfig, [query], signal)
+      : await embed([query], signal)
     if (queryVector?.[0]) {
+      const q = queryVector[0]
       return index.chunks
-        .map((chunk, position) => ({
-          ...chunk,
-          score: cosine(queryVector[0], index.vectors![position]),
-        }))
+        .map((chunk, i) => ({ ...chunk, score: dot(q, index.vectors![i] ?? []) }))
         .sort((a, b) => b.score - a.score)
-        .slice(0, limit)
+        .slice(0, topK)
+        .filter((chunk) => chunk.score > 0)
     }
   }
 
-  const words = tokenize(query)
   return index.chunks
-    .map((chunk) => ({ ...chunk, score: lexicalScore(chunk, words, index.chunks) }))
+    .map((chunk) => ({ ...chunk, score: lexicalScore(query, chunk.text) }))
     .sort((a, b) => b.score - a.score)
-    .slice(0, limit)
+    .slice(0, topK)
+    .filter((chunk) => chunk.score > 0)
 }
 
-export function formatRetrieved(chunks: RetrievedChunk[], maxChars = 6500): string {
-  let output = ''
-  for (const chunk of chunks) {
-    const block = `[${chunk.file}] ${chunk.text}\n\n`
-    if (output.length + block.length > maxChars) break
-    output += block
-  }
-  return output.trim()
+export function formatRetrieved(chunks: RetrievedChunk[]): string {
+  if (!chunks.length) return ''
+  return chunks
+    .map(
+      (chunk, index) =>
+        `[Fonte ${index + 1} | ${chunk.file} | score ${chunk.score.toFixed(3)}]\n${chunk.text}`,
+    )
+    .join('\n\n---\n\n')
 }
 
-export function sourceLabel(text: string): string | null {
-  const match = text.match(/\[pag\. (\d+)\]/i)
-  return match ? `pag. ${match[1]}` : null
+export function sourceLabel(file: string): string {
+  const clean = file.replace(/\s*\(p\.\s*\d+(?:-\d+)?\)\s*$/i, '').trim()
+  const parts = clean.split('.')
+  if (parts.length <= 2) return clean
+  return parts.slice(-2).join('.')
 }
 
-export function sourcePage(text: string): number | undefined {
-  const match = text.match(/\[pag\. (\d+)\]/i)
-  return match ? Number(match[1]) : undefined
+export function sourcePage(file: string): number | null {
+  const match = file.match(/\(p\.\s*(\d+)(?:-\d+)?\)\s*$/i)
+  return match ? Number(match[1]) : null
 }

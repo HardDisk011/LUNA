@@ -361,6 +361,37 @@ export async function embed(texts: string[], signal?: AbortSignal): Promise<numb
   }
 }
 
+export async function embedWithConfig(
+  config: { baseUrl: string; apiKey?: string },
+  texts: string[],
+  signal?: AbortSignal,
+): Promise<number[][] | null> {
+  const base = config.baseUrl.trim().replace(/\/+$/, '')
+  if (!base) return null
+  try {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+    const token = config.apiKey?.trim()
+    if (token) headers.Authorization = `Bearer ${token}`
+    const response = await fetchWithTimeout(
+      `${base}/embeddings`,
+      {
+        method: 'POST',
+        headers,
+        signal,
+        body: JSON.stringify({ model: EMBED_MODEL, input: texts }),
+      },
+      20000,
+    )
+    if (!response.ok) return null
+    const data = (await response.json()) as { data?: Array<{ embedding?: number[] }>; embeddings?: number[][] }
+    if (Array.isArray(data.embeddings)) return data.embeddings
+    if (Array.isArray(data.data)) return data.data.map((item) => item.embedding ?? [])
+    return null
+  } catch {
+    return null
+  }
+}
+
 export async function pullModel(
   name: string,
   onProgress: (progress: PullProgress) => void,

@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Plus, RotateCcw, Save, Trash2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+import { Plus, RotateCcw, Save, Trash2, Download, Upload, QrCode } from 'lucide-react'
 
 import { PERSONA_PRESETS } from '../lib/persona'
 import { isNativeMobile, isSelfhostedEdition } from '../lib/platform'
@@ -7,6 +7,7 @@ import { checkSelfhosted, listSelfhostedModels, normalizeSelfhostedHost } from '
 import type { PromptPreset } from '../lib/presets'
 import { DEFAULT_SETTINGS, type Accent, type ChatSettings, type UiScale } from '../lib/settings'
 import { LANG_LABELS, useI18n, type Lang } from '../lib/i18n'
+import { downloadBackup, importBackup, parseBackup } from '../lib/backup'
 import { Modal } from './Modal'
 
 interface SettingsProps {
@@ -26,12 +27,30 @@ const ACCENTS: { value: Accent; label: string }[] = [
 
 const SCALES: UiScale[] = ['0.9', '1', '1.15']
 
+function parsePairingLink(raw: string): { host: string; token: string } | null {
+  const value = raw.trim()
+  if (!value) return null
+  try {
+    const url = new URL(value.includes('://') ? value : `http://${value}`)
+    const host = url.host || url.pathname.replace(/^\/+/, '')
+    const token = url.searchParams.get('token') || new URLSearchParams(url.hash.replace(/^#/, '')).get('token') || ''
+    if (!host) return null
+    return { host, token }
+  } catch {
+    return null
+  }
+}
+
 export function Settings({ settings, onChange, presets, onPresetsChange, onClose }: SettingsProps) {
   const { t } = useI18n()
   const [presetName, setPresetName] = useState('')
   const [testing, setTesting] = useState(false)
   const [serverStatus, setServerStatus] = useState<string | null>(null)
   const [serverModels, setServerModels] = useState<string[]>([])
+  const [pairLink, setPairLink] = useState('')
+  const [pairStatus, setPairStatus] = useState<string | null>(null)
+  const [backupStatus, setBackupStatus] = useState<string | null>(null)
+  const fileRef = useRef<HTMLInputElement | null>(null)
   const update = <K extends keyof ChatSettings>(key: K, value: ChatSettings[K]) =>
     onChange({ ...settings, [key]: value })
 
@@ -84,6 +103,46 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
       systemPrompt: preset.prompt,
       temperature: typeof preset.temperature === 'number' ? preset.temperature : settings.temperature,
     })
+  }
+
+  const doExport = async () => {
+    try {
+      await downloadBackup()
+      setBackupStatus(t('settings.backupExported'))
+    } catch {
+      setBackupStatus(t('settings.backupInvalid'))
+    }
+  }
+
+  const doImport = async (file: File | undefined) => {
+    if (!file) return
+    try {
+      const raw = await file.text()
+      const backup = parseBackup(raw)
+      const count = importBackup(backup)
+      setBackupStatus(t('settings.backupImported', { count }))
+      onChange(loadSettingsAfterImport())
+    } catch {
+      setBackupStatus(t('settings.backupInvalid'))
+    }
+  }
+
+  function loadSettingsAfterImport(): ChatSettings {
+    try {
+      return JSON.parse(localStorage.getItem('luna-settings') || 'null') ?? settings
+    } catch {
+      return settings
+    }
+  }
+
+  const applyPairing = () => {
+    const parsed = parsePairingLink(pairLink)
+    if (!parsed) {
+      setPairStatus(t('settings.pairInvalid'))
+      return
+    }
+    onChange({ ...settings, selfhostedHost: parsed.host, selfhostedToken: parsed.token || settings.selfhostedToken })
+    setPairStatus(t('settings.pairSuccess'))
   }
 
   return (
@@ -276,6 +335,28 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               <p className="settings-hint">
                 {t('settings.selfhostedInstall', { script: 'scripts/install-selfhosted-server.sh' })}
               </p>
+
+              <div className="field-block">
+                <div className="field-label">
+                  <span>{t('settings.pairTitle')}</span>
+                  <p className="field-hint">{t('settings.pairHint')}</p>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  <input
+                    type="text"
+                    value={pairLink}
+                    onChange={(event) => setPairLink(event.target.value)}
+                    placeholder="http://192.168.1.10:3210/pair#token=..."
+                    aria-label={t('settings.pairPaste')}
+                    style={{ flex: 1, minWidth: 180 }}
+                  />
+                  <button type="button" className="ghost-button" onClick={applyPairing}>
+                    <QrCode size={14} /> {t('settings.pairApply')}
+                  </button>
+                </div>
+                <p className="field-hint">{t('settings.pairCameraUnavailable')}</p>
+                {pairStatus && <p className="field-hint" role="status">{pairStatus}</p>}
+              </div>
             </>
           ) : isNativeMobile() ? (
             <p className="settings-hint">
@@ -379,6 +460,33 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
             {t('settings.deep')}
           </label>
         </section>
+      </div>
+
+      <div className="field-block" style={{ marginTop: 12 }}>
+        <div className="field-label">
+          <span>{t('settings.backupTitle')}</span>
+          <p className="field-hint">{t('settings.backupHint')}</p>
+        </div>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <button type="button" className="ghost-button" onClick={() => void doExport()}>
+            <Download size={14} /> {t('settings.backupExport')}
+          </button>
+          <button type="button" className="ghost-button" onClick={() => fileRef.current?.click()}>
+            <Upload size={14} /> {t('settings.backupImport')}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            style={{ display: 'none' }}
+            onChange={(event) => {
+              const file = event.target.files?.[0]
+              void doImport(file)
+              event.currentTarget.value = ''
+            }}
+          />
+        </div>
+        {backupStatus && <p className="field-hint" role="status">{backupStatus}</p>}
       </div>
 
       <div className="modal-actions">

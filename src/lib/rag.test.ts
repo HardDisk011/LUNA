@@ -9,9 +9,9 @@ describe('rag helpers', () => {
   })
 
   it('formats retrieved and extracts page', () => {
-    const text = formatRetrieved([{ id: 'a', file: 'doc.pdf', text: '[pag. 2] contenuto', score: 1 }], 1000)
-    expect(text).toContain('[doc.pdf]')
-    expect(sourceLabel('[pag. 2] x')).toBe('pag. 2')
-    expect(sourcePage('[pag. 2] x')).toBe(2)
+    const text = formatRetrieved([{ id: 'a', file: 'doc.pdf', text: '[pag. 2] contenuto', score: 1 }])
+    expect(text).toContain('doc.pdf')
+    expect(sourceLabel('doc.pdf (p. 2)')).toBe('doc.pdf')
+    expect(sourcePage('doc.pdf (p. 2)')).toBe(2)
   })
 })

@@ -110,4 +110,5 @@ jobs:
           files: |
             release/luna-selfhosted-*.apk
             scripts/luna-selfhosted-server.py
+            scripts/luna_qr.py
             scripts/install-selfhosted-server.sh
