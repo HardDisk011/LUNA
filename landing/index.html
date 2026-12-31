@@ -622,6 +622,166 @@
     .mobile-callouts .callout { padding: 0; margin: 0; border: 0; }
     .mobile-callouts .callout:nth-child(2), .mobile-callouts .callout:nth-child(3) { padding-left: 0; padding-right: 0; }
 
+
+    /* Showcase selector */
+    .showcase-controls {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      margin: 0 0 28px;
+    }
+    .showcase-controls-label {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim);
+      margin-right: 10px;
+    }
+    .seg-btn {
+      font-size: 13px; color: var(--muted); padding: 10px 14px;
+      border: 1px solid var(--line); border-radius: 4px; background: transparent;
+      transition: all var(--t);
+    }
+    .seg-btn:hover { color: var(--paper); border-color: var(--line-strong); }
+    .seg-btn.active { color: var(--paper); border-color: rgba(201,183,154,0.45); background: rgba(201,183,154,0.07); }
+    .showcase-note { margin-top: 18px; font-size: 12px; line-height: 1.8; color: var(--dim); max-width: 720px; }
+    .screen-img { width: 100%; height: auto; display: block; transition: opacity 260ms ease; }
+    .screen-img.is-swapping { opacity: 0.35; }
+
+    /* Editorial feature stories */
+    .story-list { display: flex; flex-direction: column; gap: 0; }
+    .story {
+      display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: 56px; align-items: center; padding: 56px 0; border-top: 1px solid var(--line);
+    }
+    .story:last-child { border-bottom: 1px solid var(--line); }
+    .story.reverse .story-copy { order: 2; }
+    .story.reverse .story-visual { order: 1; }
+    .story-num { font-size: 12px; color: var(--accent); letter-spacing: 0.12em; display: block; margin-bottom: 18px; font-variant-numeric: tabular-nums; }
+    .story h3 {
+      font-family: 'Newsreader', Georgia, serif; font-size: clamp(30px, 3.8vw, 48px);
+      line-height: 1.08; letter-spacing: -0.03em; font-weight: 400; color: var(--paper); margin-bottom: 18px;
+    }
+    .story p { font-size: 15px; line-height: 1.9; color: var(--muted); max-width: 480px; margin-bottom: 22px; }
+    .story-points { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .story-points li { font-size: 14px; line-height: 1.75; color: #cfcac2; padding-left: 16px; position: relative; }
+    .story-points li::before { content: ""; position: absolute; left: 0; top: 0.8em; width: 5px; height: 1px; background: var(--accent); }
+    .story-frame {
+      border: 1px solid rgba(243,240,234,0.12); border-radius: 10px; overflow: hidden;
+      background: #0f1113; box-shadow: 0 20px 60px rgba(0,0,0,0.32);
+    }
+    .story-frame img { width: 100%; height: auto; display: block; }
+    .story-caption { margin-top: 12px; font-size: 12px; color: var(--dim); line-height: 1.7; }
+
+    /* Architecture / editions diagram */
+    .arch-wrap { border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 44px 0 0; }
+    .arch-diagram {
+      display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 0;
+      position: relative; margin-bottom: 0;
+    }
+    .arch-col { padding: 0 32px 36px; border-right: 1px solid var(--line); min-width: 0; }
+    .arch-col:last-child { border-right: 0; }
+    .arch-col:first-child { padding-left: 0; }
+    .arch-label { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--accent); display: block; margin-bottom: 16px; }
+    .arch-col h3 { font-family: 'Newsreader', Georgia, serif; font-size: 34px; font-weight: 400; letter-spacing: -0.02em; margin-bottom: 8px; }
+    .arch-tag { font-size: 14px; color: #d0ccc4; margin-bottom: 18px; }
+    .arch-col p { font-size: 14px; line-height: 1.85; color: var(--muted); margin-bottom: 22px; max-width: 340px; }
+    .arch-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+    .arch-list li { font-size: 13px; line-height: 1.7; color: #c8c4bc; padding-left: 16px; position: relative; }
+    .arch-list li::before { content: ""; position: absolute; left: 0; top: 0.75em; width: 5px; height: 1px; background: #7a7772; }
+    .arch-converge {
+      padding: 28px 0 0; margin-top: 0; border-top: 1px solid var(--line);
+      display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+    }
+    .arch-lines { display: flex; gap: 8px; align-items: center; flex: 0 0 auto; color: var(--accent); }
+    .arch-lines span { width: 48px; height: 1px; background: rgba(201,183,154,0.45); display: block; }
+    .arch-core {
+      display: inline-flex; align-items: center; gap: 14px;
+      padding: 16px 24px; border: 1px solid rgba(201,183,154,0.3); border-radius: 4px;
+      background: rgba(201,183,154,0.04);
+    }
+    .arch-core strong { font-size: 14px; font-weight: 500; color: var(--paper); letter-spacing: 0.01em; }
+    .arch-core small { font-size: 12px; color: var(--muted); display: block; margin-top: 4px; }
+    .arch-core-mark { color: var(--accent); flex: 0 0 auto; }
+    .arch-note { font-size: 13px; line-height: 1.8; color: var(--dim); max-width: 560px; margin-left: auto; }
+
+    /* Privacy diagram */
+    .privacy-layout { display: grid; grid-template-columns: minmax(0,0.85fr) minmax(0,1.15fr); gap: 64px; align-items: start; }
+    .privacy-visual { border: 1px solid var(--line); border-radius: 8px; padding: 28px; background: rgba(255,255,255,0.015); }
+    .flow { display: flex; flex-direction: column; gap: 18px; }
+    .flow-row { display: grid; grid-template-columns: 92px 24px 1fr 24px 1fr; gap: 10px; align-items: center; }
+    .flow-mode { font-size: 12px; color: #d8d4cc; font-weight: 500; letter-spacing: 0.01em; }
+    .flow-arrow { height: 1px; background: rgba(243,240,234,0.16); position: relative; }
+    .flow-arrow::after { content: ""; position: absolute; right: -1px; top: -3px; width: 6px; height: 6px; border-top: 1px solid rgba(243,240,234,0.28); border-right: 1px solid rgba(243,240,234,0.28); transform: rotate(45deg); }
+    .flow-node { font-size: 12px; line-height: 1.6; color: var(--muted); padding: 12px 14px; border: 1px solid rgba(243,240,234,0.08); border-radius: 4px; background: rgba(0,0,0,0.12); min-height: 48px; display: flex; align-items: center; }
+    .flow-node strong { color: #e8e4dc; font-weight: 500; }
+    .flow-node.accent { border-color: rgba(201,183,154,0.22); }
+    .flow-node.external { border-color: rgba(243,240,234,0.1); }
+    .flow-legend { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 10px 20px; }
+    .flow-legend span { font-size: 11px; color: var(--dim); display: inline-flex; align-items: center; gap: 8px; }
+    .legend-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
+    .legend-dot.neutral { background: #8a8781; }
+
+    /* Download */
+    .dl-grid { border-top: 1px solid var(--line); }
+    .dl-row {
+      display: grid; grid-template-columns: 72px 180px 1fr auto; gap: 24px; align-items: center;
+      padding: 22px 0; border-bottom: 1px solid var(--line);
+    }
+    .dl-icon { width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 10px; display: flex; align-items: center; justify-content: center; color: #d6d2ca; }
+    .dl-icon svg { width: 20px; height: 20px; }
+    .dl-platform { font-size: 16px; color: var(--paper); font-weight: 500; }
+    .dl-meta { font-size: 14px; line-height: 1.7; color: var(--muted); }
+    .dl-meta span { color: var(--dim); }
+    .dl-actions { display: flex; gap: 10px 16px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+    .dl-btn {
+      font-size: 13px; color: var(--paper); padding: 10px 16px; border: 1px solid var(--line-strong);
+      border-radius: 4px; transition: all var(--t); white-space: nowrap;
+    }
+    .dl-btn:hover { border-color: rgba(201,183,154,0.45); background: rgba(201,183,154,0.06); }
+    .dl-btn.ghost { color: var(--muted); border-color: transparent; padding-left: 0; padding-right: 0; }
+    .dl-btn.ghost:hover { color: var(--paper); background: transparent; }
+
+    /* Open source */
+    .oss-grid { display: grid; grid-template-columns: minmax(0,0.9fr) minmax(0,1.1fr); gap: 64px; align-items: start; }
+    .oss-grid p { font-size: 16px; line-height: 1.9; color: var(--muted); max-width: 520px; margin-top: 22px; }
+    .oss-links { border-top: 1px solid var(--line); }
+    .oss-link {
+      display: grid; grid-template-columns: 180px 1fr auto; gap: 24px; align-items: center;
+      padding: 20px 0; border-bottom: 1px solid var(--line); color: inherit;
+    }
+    .oss-link:hover .oss-link-action { color: var(--paper); transform: translateX(2px); }
+    .oss-link-name { font-size: 14px; color: var(--paper); font-weight: 500; }
+    .oss-link-desc { font-size: 14px; color: var(--muted); line-height: 1.7; }
+    .oss-link-action { font-size: 13px; color: var(--dim); transition: all var(--t); white-space: nowrap; }
+
+    /* Footer tweak */
+    .footer-links { display: flex; gap: 14px 24px; flex-wrap: wrap; list-style: none; padding: 0; margin: 0; }
+
+    /* Responsive additions */
+    @media (max-width: 1080px) {
+      .story { grid-template-columns: 1fr; gap: 28px; }
+      .story.reverse .story-copy, .story.reverse .story-visual { order: initial; }
+      .arch-diagram { grid-template-columns: 1fr; }
+      .arch-col { padding: 28px 0; border-right: 0; border-bottom: 1px solid var(--line); }
+      .arch-col:first-child { padding-top: 0; }
+      .arch-col:last-child { border-bottom: 0; padding-bottom: 0; }
+      .arch-note { margin-left: 0; width: 100%; max-width: none; }
+      .privacy-layout { grid-template-columns: 1fr; gap: 36px; }
+      .oss-grid { grid-template-columns: 1fr; gap: 36px; }
+    }
+    @media (max-width: 860px) {
+      .dl-row { grid-template-columns: 56px 1fr; gap: 10px 16px; }
+      .dl-icon { grid-row: span 2; align-self: start; }
+      .dl-meta { grid-column: 2; }
+      .dl-actions { grid-column: 1 / -1; justify-content: flex-start; padding-left: 72px; }
+      .oss-link { grid-template-columns: 1fr; gap: 6px; }
+    }
+    @media (max-width: 680px) {
+      .flow-row { grid-template-columns: 1fr; gap: 8px; }
+      .flow-arrow { width: 1px; height: 16px; justify-self: 18px; margin-left: 18px; }
+      .flow-arrow::after { right: -3px; top: auto; bottom: -1px; transform: rotate(135deg); }
+      .dl-actions { padding-left: 0; }
+      .story { padding: 40px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .seg-btn, .screen-img, .dl-btn, .oss-link-action { transition: none; }
+    }
     /* Showcase responsive */
     @media (max-width: 1180px) {
       .showcase-stage { grid-template-columns: minmax(0, 1fr) 240px; }
@@ -658,14 +818,17 @@
       .device-mobile { width: min(260px, 78%); }
       .mobile-callouts { grid-template-columns: 1fr; gap: 16px; }
     }
-    @media (prefers-reduced-motion: reduce) {
-      .desktop-frame, .phone-frame, .marker, .highlight, .callout p, .showcase-reveal { transition: none; }
-      .desktop-frame:hover, .phone-frame:hover { transform: none; }
-      .showcase-reveal { opacity: 1; transform: none; }
+    .seg-btn:focus-visible, .marker:focus-visible, .callout:focus-visible, .dl-btn:focus-visible, .oss-link:focus-visible, .faq-item summary:focus-visible, .btn:focus-visible, .nav-links a:focus-visible, .nav-cta:focus-visible, .menu-toggle:focus-visible {
+      outline: 2px solid rgba(201,183,154,0.7);
+      outline-offset: 3px;
     }
     @media (prefers-reduced-motion: reduce) {
       html { scroll-behavior: auto; }
-      .btn, .nav-links a, .nav-cta, .download-action svg, .btn-ghost .arrow { transition: none; }
+      .btn, .nav-links a, .nav-cta, .download-action svg, .btn-ghost .arrow,
+      .desktop-frame, .phone-frame, .marker, .highlight, .callout p, .showcase-reveal,
+      .seg-btn, .screen-img, .dl-btn, .oss-link-action { transition: none; }
+      .desktop-frame:hover, .phone-frame:hover { transform: none; }
+      .showcase-reveal { opacity: 1; transform: none; }
     }
   </style>
 </head>
@@ -685,13 +848,11 @@
       </a>
       <nav aria-label="Primary">
         <ul class="nav-links">
-          <li><a href="#why">Why LUNA</a></li>
           <li><a href="#showcase">Product</a></li>
-          <li><a href="#showcase">Product</a>
-        <a href="#features">Features</a></li>
+          <li><a href="#features">Features</a></li>
           <li><a href="#editions">Editions</a></li>
           <li><a href="#privacy">Privacy</a></li>
-          <li><a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="#download">Download</a></li>
         </ul>
       </nav>
       <div class="nav-right">
@@ -703,12 +864,12 @@
     </div>
     <div class="container">
       <div class="mobile-menu" id="mobileMenu">
-        <a href="#why">Why LUNA</a>
+        <a href="#showcase">Product</a>
         <a href="#features">Features</a>
         <a href="#editions">Editions</a>
         <a href="#privacy">Privacy</a>
         <a href="#download">Download</a>
-        <a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a>
+        <a href="#open-source">Open source</a>
         <a class="mobile-cta" href="#download">Download</a>
       </div>
     </div>
@@ -719,11 +880,11 @@
       <div class="container">
         <div class="hero-grid">
           <div class="hero-copy">
-            <p class="eyebrow">Free &amp; open-source AI study assistant</p>
-            <h1 class="display">Study with AI.<br><em>On your terms.</em></h1>
+            <p class="eyebrow">Open source / Local-first</p>
+            <h1 class="display">Study smarter.<br><em>Keep your data yours.</em></h1>
             <p class="lead">
-              LUNA helps you understand your documents, test yourself, and remember more.
-              Run it locally, on your own server, or with your own API key — without giving up control of your data.
+              LUNA is an AI study assistant for understanding documents, testing yourself, and reviewing what matters.
+              Run it locally, on your own server, or with your own API key — no mandatory account.
             </p>
             <div class="hero-actions">
               <a class="btn btn-primary" href="#download">
@@ -796,9 +957,17 @@
         <div class="showcase-header">
           <div>
             <p class="eyebrow">Inside LUNA</p>
-            <h2>See the workspace.<br>Understand the flow.</h2>
+            <h2>See the product.<br>Not a mockup.</h2>
           </div>
-          <p>A focused study environment where your documents, conversation, and tools live together. Here’s what the real app looks like on desktop and mobile.</p>
+          <p>A real look at LUNA on desktop and mobile. Explore the views that matter: document chat, study tools, and settings.</p>
+        </div>
+
+        <div class="showcase-controls" role="group" aria-label="Showcase view">
+          <span class="showcase-controls-label">View</span>
+          <button type="button" class="seg-btn active" data-view="chat" aria-pressed="true">Chat</button>
+          <button type="button" class="seg-btn" data-view="documents" aria-pressed="false">Documents</button>
+          <button type="button" class="seg-btn" data-view="study" aria-pressed="false">Study tools</button>
+          <button type="button" class="seg-btn" data-view="settings" aria-pressed="false">Settings</button>
         </div>
 
         <div class="showcase-stage showcase-reveal" id="showcaseReveal">
@@ -807,40 +976,40 @@
               <div class="desktop-frame" id="desktopFrame">
                 <div class="desktop-chrome" aria-hidden="true">
                   <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-                  <span class="title">LUNA — Desktop</span>
+                  <span class="title" id="desktopTitle">LUNA — Chat</span>
                 </div>
                 <div class="desktop-screen" id="desktopScreen">
-                  <img src="assets/luna-desktop.png" alt="LUNA desktop app showing a chat conversation with document sources, a sidebar, and study tools." width="2800" height="1720" loading="lazy">
+                  <img id="desktopShot" class="screen-img" src="assets/luna-chat.png" alt="LUNA desktop chat view showing a conversation grounded in a PDF document with sources." width="2800" height="1720" loading="lazy">
                   <div class="screen-overlay" aria-hidden="true">
                     <div class="highlight hl-sidebar" id="hl-sidebar"></div>
                     <div class="highlight hl-chat" id="hl-chat"></div>
                     <div class="highlight hl-sources" id="hl-sources"></div>
                     <div class="highlight hl-composer" id="hl-composer"></div>
                   </div>
-                  <button type="button" class="marker marker-sidebar" data-target="hl-sidebar" aria-label="1. Sidebar and navigation" aria-pressed="false">1<span class="marker-pulse"></span></button>
-                  <button type="button" class="marker marker-chat" data-target="hl-chat" aria-label="2. Document-grounded chat" aria-pressed="false">2<span class="marker-pulse"></span></button>
-                  <button type="button" class="marker marker-sources" data-target="hl-sources" aria-label="3. Sources and context" aria-pressed="false">3<span class="marker-pulse"></span></button>
-                  <button type="button" class="marker marker-composer" data-target="hl-composer" aria-label="4. Composer and study tools" aria-pressed="false">4<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-sidebar" data-target="hl-sidebar" aria-label="1. Workspace sidebar" aria-pressed="false">1<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-chat" data-target="hl-chat" aria-label="2. Main workspace" aria-pressed="false">2<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-sources" data-target="hl-sources" aria-label="3. Context and sources" aria-pressed="false">3<span class="marker-pulse"></span></button>
+                  <button type="button" class="marker marker-composer" data-target="hl-composer" aria-label="4. Actions and controls" aria-pressed="false">4<span class="marker-pulse"></span></button>
                 </div>
               </div>
             </div>
 
-            <div class="callouts" role="group" aria-label="Desktop feature callouts">
+            <div class="callouts" role="group" aria-label="Desktop feature callouts" id="desktopCallouts">
               <div class="callout" data-target="hl-sidebar" tabindex="0">
-                <div class="callout-head"><span class="callout-num">01</span><span class="callout-title">Workspace sidebar</span></div>
-                <p>Sessions, search, review, notes, and settings — kept close, without cluttering the conversation.</p>
+                <div class="callout-head"><span class="callout-num">01</span><span class="callout-title" id="callout-title-1">Workspace sidebar</span></div>
+                <p id="callout-text-1">Sessions, search, review, notes, and settings — kept close, without cluttering the conversation.</p>
               </div>
               <div class="callout" data-target="hl-chat" tabindex="0">
-                <div class="callout-head"><span class="callout-num">02</span><span class="callout-title">Document-grounded chat</span></div>
-                <p>Ask questions in plain language and get answers connected to the material you’re studying.</p>
+                <div class="callout-head"><span class="callout-num">02</span><span class="callout-title" id="callout-title-2">Document-grounded chat</span></div>
+                <p id="callout-text-2">Ask questions in plain language and get answers connected to the material you’re studying.</p>
               </div>
               <div class="callout" data-target="hl-sources" tabindex="0">
-                <div class="callout-head"><span class="callout-num">03</span><span class="callout-title">Sources you can trust</span></div>
-                <p>Responses can point back to document references, so you can check where information comes from.</p>
+                <div class="callout-head"><span class="callout-num">03</span><span class="callout-title" id="callout-title-3">Sources in context</span></div>
+                <p id="callout-text-3">Responses can point back to document references, so you can check where information comes from.</p>
               </div>
               <div class="callout" data-target="hl-composer" tabindex="0">
-                <div class="callout-head"><span class="callout-num">04</span><span class="callout-title">Tools when you need them</span></div>
-                <p>Switch models, use study tools, attach files, and keep the flow moving from one place.</p>
+                <div class="callout-head"><span class="callout-num">04</span><span class="callout-title" id="callout-title-4">Composer and tools</span></div>
+                <p id="callout-text-4">Attach files, pick a model, and use study tools from the same place you write.</p>
               </div>
             </div>
           </div>
@@ -850,13 +1019,15 @@
               <div class="phone-frame">
                 <div class="phone-island" aria-hidden="true"></div>
                 <div class="phone-screen">
-                  <img src="assets/luna-mobile.png" alt="LUNA mobile app showing a study chat on a phone." width="1170" height="2532" loading="lazy">
+                  <img src="assets/luna-mobile.png" alt="LUNA mobile app showing the study workspace on a phone." width="1170" height="2532" loading="lazy">
                 </div>
               </div>
             </div>
             <p class="phone-label">LUNA on mobile</p>
           </div>
         </div>
+
+        <p class="showcase-note">Real screenshots from the LUNA app. Features shown reflect the current product.</p>
 
         <div class="mobile-callouts" role="group" aria-label="Mobile notes">
           <div class="callout">
@@ -870,118 +1041,132 @@
         </div>
       </div>
     </section>
-    <!-- FEATURES -->
+    <!-- FEATURES / STORIES -->
     <section class="section" id="features" aria-label="Features">
       <div class="container">
         <div class="section-header">
-          <p class="eyebrow">What you can do</p>
-          <h2>Everything you need to study. Nothing you don't.</h2>
-          <p>LUNA brings documents, AI, and study tools into one focused workspace — built for students who want clarity, not clutter.</p>
+          <p class="eyebrow">How it helps</p>
+          <h2>Built around the way you actually study.</h2>
+          <p>Not a generic chatbot. LUNA brings your materials, your questions, and your practice into one focused workspace.</p>
         </div>
 
-        <div class="feature-list">
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">01</span>
-              <h3>Chat with your documents</h3>
+        <div class="story-list">
+          <article class="story">
+            <div class="story-copy">
+              <span class="story-num">01</span>
+              <h3>Your documents,<br>understood.</h3>
+              <p>Bring your PDFs into the conversation. Ask for explanations, summaries, or clarification and get answers grounded in the material you’re studying.</p>
+              <ul class="story-points">
+                <li>Upload PDFs and study from your own material</li>
+                <li>Ask questions in plain language</li>
+                <li>See source references when context is used</li>
+              </ul>
             </div>
-            <p class="feature-desc">Upload PDFs and study materials, then ask questions in plain language. LUNA uses your documents as context, so answers stay grounded in what you are actually studying.</p>
-          </div>
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">02</span>
-              <h3>Quizzes &amp; open questions</h3>
+            <div class="story-visual">
+              <div class="story-frame">
+                <img src="assets/luna-chat.png" alt="LUNA chat view showing a PDF-grounded answer with document references." width="2800" height="1720" loading="lazy">
+              </div>
+              <p class="story-caption">A real LUNA chat session with document context.</p>
             </div>
-            <p class="feature-desc">Generate multiple-choice quizzes and open-ended questions from your material. Check your understanding quickly and find the gaps before the exam does.</p>
-          </div>
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">03</span>
-              <h3>Flashcards &amp; spaced repetition</h3>
+          </article>
+
+          <article class="story reverse">
+            <div class="story-copy">
+              <span class="story-num">02</span>
+              <h3>Learn, don’t<br>just read.</h3>
+              <p>Reading feels productive. Testing yourself works better. LUNA turns study material into active practice with quizzes, open questions, and flashcards.</p>
+              <ul class="story-points">
+                <li>Generate quizzes and open-ended questions</li>
+                <li>Create flashcards from key concepts</li>
+                <li>Use active recall to find gaps early</li>
+              </ul>
             </div>
-            <p class="feature-desc">Create flashcards from key concepts and review them with a spaced-repetition flow. A simple routine that helps knowledge stick over time.</p>
-          </div>
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">04</span>
-              <h3>Notes, highlights &amp; PDF tools</h3>
+            <div class="story-visual">
+              <div class="story-frame">
+                <img src="assets/luna-quiz.png" alt="LUNA quiz view showing study questions generated inside the app." width="2800" height="1720" loading="lazy">
+              </div>
+              <p class="story-caption">Quiz and study tools, built into the same workspace.</p>
             </div>
-            <p class="feature-desc">Read, highlight, and annotate your PDFs inside LUNA. Keep notes and sources connected to your study sessions instead of scattered across apps.</p>
-          </div>
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">05</span>
-              <h3>Runs the way you want</h3>
+          </article>
+
+          <article class="story">
+            <div class="story-copy">
+              <span class="story-num">03</span>
+              <h3>Remember what<br>matters.</h3>
+              <p>Good studying is a system, not a one-night sprint. LUNA supports spaced repetition, notes, and local backups so your progress stays with you.</p>
+              <ul class="story-points">
+                <li>Spaced repetition for flashcard review</li>
+                <li>Notes and study context in one place</li>
+                <li>Export and restore local backups as JSON</li>
+              </ul>
             </div>
-            <p class="feature-desc">Use LUNA locally on your computer, on your own self-hosted server, or with an OpenAI-compatible API provider you already use. Same study experience, different level of control.</p>
-          </div>
-          <div class="feature-row">
-            <div class="feature-name">
-              <span class="feature-num">06</span>
-              <h3>Backup &amp; portability</h3>
+            <div class="story-visual">
+              <div class="story-frame">
+                <img src="assets/luna-notes.png" alt="LUNA notes view showing study notes inside the workspace." width="2800" height="1720" loading="lazy">
+              </div>
+              <p class="story-caption">Notes and review tools, kept close to your study flow.</p>
             </div>
-            <p class="feature-desc">Export your local data — chats, notes, flashcards, settings — as a JSON backup and restore it whenever you need. Your work stays portable.</p>
-          </div>
+          </article>
         </div>
       </div>
     </section>
-    <!-- EDITIONS -->
+
+    <!-- EDITIONS / ARCHITECTURE -->
     <section class="section" id="editions" aria-label="Ways to use LUNA">
       <div class="container">
         <div class="section-header">
-          <p class="eyebrow">Three ways to use LUNA</p>
-          <h2>Pick the setup that fits you.</h2>
-          <p>Same study experience. Different level of control over where the AI runs. Start simple, go fully local, or host it yourself.</p>
+          <p class="eyebrow">Your AI, your rules</p>
+          <h2>Three ways to run LUNA.<br>One product experience.</h2>
+          <p>Choose where the model runs. LUNA keeps the same study workflow while you decide the level of control.</p>
         </div>
 
-        <div class="editions-grid">
-          <article class="edition">
-            <span class="edition-label">Edition 01</span>
-            <h3>Local</h3>
-            <p class="edition-tagline">Run AI on your own computer.</p>
-            <p class="edition-desc">
-              The most private option. The model runs on your machine, so your study workflow stays with you.
-            </p>
-            <ul class="edition-list">
-              <li>Local inference with Ollama or the bundled engine</li>
-              <li>No external AI API required</li>
-              <li>Works on macOS, Windows, and Linux</li>
-              <li>Also available as a local web/PWA setup</li>
-            </ul>
-            <p class="edition-best"><strong>Best for:</strong> maximum privacy and a fully personal setup.</p>
-          </article>
-
-          <article class="edition">
-            <span class="edition-label">Edition 02</span>
-            <h3>Self-hosted</h3>
-            <p class="edition-tagline">Run AI on your own server.</p>
-            <p class="edition-desc">
-              Host the model on a machine you control and connect from other devices, like your Android phone, over your LAN or VPN.
-            </p>
-            <ul class="edition-list">
-              <li>One-command Linux server installer</li>
-              <li>Dedicated Android self-hosted app</li>
-              <li>QR/link pairing and token-based access</li>
-              <li>Great for home labs, schools, or personal infrastructure</li>
-            </ul>
-            <p class="edition-best"><strong>Best for:</strong> one private AI server for multiple devices.</p>
-          </article>
-
-          <article class="edition">
-            <span class="edition-label">Edition 03</span>
-            <h3>BYOK</h3>
-            <p class="edition-tagline">Bring your own key.</p>
-            <p class="edition-desc">
-              Connect LUNA to an OpenAI-compatible provider with your own API key. No local GPU needed — just configure and study.
-            </p>
-            <ul class="edition-list">
-              <li>Use your preferred OpenAI-compatible provider</li>
-              <li>No local GPU required</li>
-              <li>Set base URL, key, and model in Settings</li>
-              <li>Available on desktop, web, and Android</li>
-            </ul>
-            <p class="edition-best"><strong>Best for:</strong> a fast setup with a provider you already use.</p>
-          </article>
+        <div class="arch-wrap">
+          <div class="arch-diagram">
+            <div class="arch-col">
+              <span class="arch-label">Local</span>
+              <h3>On your device</h3>
+              <p class="arch-tag">Run inference on your own hardware.</p>
+              <p>The most private setup. The model runs on your machine with local inference through the supported local runtime.</p>
+              <ul class="arch-list">
+                <li>No external AI API required</li>
+                <li>Works on macOS, Windows, and Linux</li>
+                <li>Good for a fully personal setup</li>
+              </ul>
+            </div>
+            <div class="arch-col">
+              <span class="arch-label">Self-hosted</span>
+              <h3>On your server</h3>
+              <p class="arch-tag">Host LUNA’s AI backend on infrastructure you control.</p>
+              <p>Run the model on a Linux server you own and connect from devices like Android over your LAN or VPN.</p>
+              <ul class="arch-list">
+                <li>Server you control</li>
+                <li>Connect from supported clients</li>
+                <li>Good for home labs or personal infrastructure</li>
+              </ul>
+            </div>
+            <div class="arch-col">
+              <span class="arch-label">BYOK</span>
+              <h3>With your key</h3>
+              <p class="arch-tag">Use your own API key with a supported provider.</p>
+              <p>Connect LUNA to an OpenAI-compatible provider. Fast to start, no local GPU required.</p>
+              <ul class="arch-list">
+                <li>You choose provider, key, and model</li>
+                <li>Available across supported LUNA apps</li>
+                <li>Requests go to the provider you configure</li>
+              </ul>
+            </div>
+          </div>
+          <div class="arch-converge">
+            <div class="arch-lines" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="arch-core">
+              <svg class="arch-core-mark" width="20" height="20" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="10.5" stroke="currentColor" stroke-width="1.2"/><circle cx="19.5" cy="12.5" r="7.5" fill="#16191c"/></svg>
+              <div>
+                <strong>The same LUNA study experience</strong>
+                <small>Documents, chat, study tools, notes — your way.</small>
+              </div>
+            </div>
+            <p class="arch-note">LUNA is the product. The model backend is your choice.</p>
+          </div>
         </div>
       </div>
     </section>
@@ -989,42 +1174,67 @@
     <!-- PRIVACY -->
     <section class="section" id="privacy" aria-label="Privacy and control">
       <div class="container">
-        <div class="privacy-grid">
-          <div>
-            <p class="eyebrow">Privacy &amp; control</p>
-            <h2>Your study data should stay yours.</h2>
-            <p class="privacy-lead">
-              LUNA is built so data handling is clear. You choose the mode, you choose the model,
-              and you keep control over your documents and study history.
-            </p>
+        <div class="section-header">
+          <p class="eyebrow">Privacy &amp; control</p>
+          <h2>Your data. Your machine.<br>Your rules.</h2>
+          <p>LUNA is designed to make data handling understandable. Where your data goes depends on the mode you choose.</p>
+        </div>
+
+        <div class="privacy-layout">
+          <div class="privacy-visual" role="group" aria-label="Data flow by mode">
+            <div class="flow">
+              <div class="flow-row">
+                <div class="flow-mode">Local</div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node accent"><span><strong>Your device</strong><br>documents + model</span></div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node"><span>Stays on your machine</span></div>
+              </div>
+              <div class="flow-row">
+                <div class="flow-mode">Self-hosted</div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node accent"><span><strong>Your server</strong><br>you control it</span></div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node"><span>Your devices connect over LAN/VPN</span></div>
+              </div>
+              <div class="flow-row">
+                <div class="flow-mode">BYOK</div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node"><span><strong>Your device</strong><br>LUNA app</span></div>
+                <div class="flow-arrow" aria-hidden="true"></div>
+                <div class="flow-node external"><span>Requests go to the provider you configure</span></div>
+              </div>
+            </div>
+            <div class="flow-legend">
+              <span><span class="legend-dot"></span>Under your control</span>
+              <span><span class="legend-dot neutral"></span>External provider (BYOK only)</span>
+            </div>
           </div>
+
           <div>
             <div class="privacy-points">
               <div class="privacy-point">
                 <h3>No mandatory account</h3>
-                <p>Download LUNA, choose a mode, and start studying. No hosted LUNA account required.</p>
+                <p>Download LUNA and start studying. No hosted LUNA account is required.</p>
               </div>
               <div class="privacy-point">
                 <h3>Local inference</h3>
-                <p>In local mode, the model runs on your own device. Your documents are processed in your environment.</p>
+                <p>In local mode, inference runs on your own device using the supported local runtime.</p>
               </div>
               <div class="privacy-point">
                 <h3>Self-hosted control</h3>
-                <p>In self-hosted mode, you run the server on infrastructure you control and connect over your network or VPN.</p>
+                <p>In self-hosted mode, the server runs on infrastructure you control and your clients connect to it.</p>
               </div>
               <div class="privacy-point">
-                <h3>Your provider, your key</h3>
-                <p>In BYOK mode, you connect the OpenAI-compatible provider you trust, using your own API key and model.</p>
+                <h3>BYOK, clearly</h3>
+                <p>In BYOK mode, prompts and selected context are sent to the OpenAI-compatible provider you configure. LUNA does not add a separate hosted account.</p>
               </div>
               <div class="privacy-point">
                 <h3>Portable backups</h3>
-                <p>Your study data is stored locally and can be exported as a JSON backup, so it remains yours.</p>
+                <p>Your study data can be exported as a local JSON backup and restored later.</p>
               </div>
             </div>
-            <p class="privacy-note">
-              <strong>Note:</strong> When you use BYOK, requests are sent to the provider you configure.
-              Review your provider's data policy if you choose that mode.
-            </p>
+            <p class="privacy-note"><strong>Important:</strong> BYOK means your data is sent to the third-party provider you choose. Review that provider’s data policy before using it for sensitive material.</p>
           </div>
         </div>
       </div>
@@ -1038,40 +1248,89 @@
             <p class="eyebrow">Download</p>
             <h2>Ready when you are.</h2>
           </div>
-          <p>LUNA is free, open source, and available on desktop, mobile, and web. Pick your platform and start studying.</p>
+          <p>Free and open source. Pick your platform, choose your setup, and start studying.</p>
         </div>
 
-        <div class="download-list">
-          <a class="download-row" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
-            <div class="download-platform">macOS</div>
-            <div class="download-info">Apple Silicon <span>· .dmg desktop app</span></div>
-            <div class="download-action">Download <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
-          </a>
-          <a class="download-row" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
-            <div class="download-platform">Windows</div>
-            <div class="download-info">x64 <span>· .exe installer</span></div>
-            <div class="download-action">Download <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
-          </a>
-          <a class="download-row" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
-            <div class="download-platform">Linux</div>
-            <div class="download-info">x64 / arm64 <span>· AppImage</span></div>
-            <div class="download-action">Download <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
-          </a>
-          <a class="download-row" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
-            <div class="download-platform">Android</div>
-            <div class="download-info">BYOK and Self-hosted editions <span>· APK</span></div>
-            <div class="download-action">Download <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
-          </a>
-          <a class="download-row" href="https://github.com/HardDisk011/LUNA#web-local-browser-pwa" target="_blank" rel="noopener">
-            <div class="download-platform">Web / PWA</div>
-            <div class="download-info">Local browser setup <span>· run from source</span></div>
-            <div class="download-action">View setup <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-6-5 5 5-5 5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></div>
-          </a>
+        <div class="dl-grid">
+          <div class="dl-row">
+            <div class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M16.5 12.5c0-2.2 1.8-3.3 1.9-3.4-1-1.5-2.6-1.7-3.2-1.7-1.4-.1-2.7.8-3.4.8-.7 0-1.8-.8-3-.8-1.5 0-2.9.9-3.7 2.2-1.6 2.8-.4 6.9 1.1 9.1.8 1.1 1.7 2.3 2.9 2.3 1.2 0 1.6-.7 3-.7s1.8.7 3 .7c1.2 0 2-.9 2.8-2 .9-1.3 1.3-2.6 1.3-2.7 0 0-2.5-1-2.5-3.8Z" stroke="currentColor" stroke-width="1.2"/><path d="M14.2 5.8c.6-.8 1-1.8.9-2.8-.9 0-2 .6-2.7 1.3-.6.7-1.1 1.8-.9 2.8 1 0 2-.5 2.7-1.3Z" stroke="currentColor" stroke-width="1.2"/></svg></div>
+            <div class="dl-platform">macOS</div>
+            <div class="dl-meta">Apple Silicon <span>· .dmg desktop app</span></div>
+            <div class="dl-actions">
+              <a class="dl-btn" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Download</a>
+            </div>
+          </div>
+          <div class="dl-row">
+            <div class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M3 5.5 10.5 4.4v7.1H3V5.5Zm8.5-1.2L21 3v8.5h-9.5V4.3ZM3 12.5h7.5v7.1L3 18.5v-6Zm8.5 0H21V21l-9.5-1.3v-7.2Z" stroke="currentColor" stroke-width="1.1"/></svg></div>
+            <div class="dl-platform">Windows</div>
+            <div class="dl-meta">x64 <span>· .exe installer</span></div>
+            <div class="dl-actions">
+              <a class="dl-btn" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Download</a>
+            </div>
+          </div>
+          <div class="dl-row">
+            <div class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M12 3c2 0 3.7 1.5 4 3.5.6.2 1.2.6 1.6 1.1.8.9 1.2 2.1 1.1 3.4 0 .7-.2 1.4-.5 2 .6.6 1 1.3 1.2 2.1.3 1.1.1 2.3-.5 3.3-.8 1.4-2.2 2.3-3.9 2.4-.5 0-1 0-1.5-.2-.7.3-1.6.4-2.5.4-1 0-1.9-.2-2.7-.6-.4.1-.8.2-1.3.2-1.7 0-3.2-.9-4-2.3-.6-1-.8-2.2-.5-3.3.2-.8.6-1.5 1.2-2.1-.3-.6-.5-1.3-.5-2-.1-1.3.3-2.5 1.1-3.4.4-.5 1-.9 1.6-1.1.4-2 2-3.4 4.1-3.4Z" stroke="currentColor" stroke-width="1.2"/></svg></div>
+            <div class="dl-platform">Linux</div>
+            <div class="dl-meta">x64 / arm64 <span>· AppImage</span></div>
+            <div class="dl-actions">
+              <a class="dl-btn" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Download</a>
+            </div>
+          </div>
+          <div class="dl-row">
+            <div class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><path d="M8 8.5 6.5 6M16 8.5 17.5 6M7 9h10v8.5a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 17.5V9Zm2.5 2.5h.01M14.5 11.5h.01M9 9a3 3 0 0 1 6 0" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg></div>
+            <div class="dl-platform">Android</div>
+            <div class="dl-meta">BYOK and Self-hosted editions <span>· APK from releases</span></div>
+            <div class="dl-actions">
+              <a class="dl-btn" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Download</a>
+            </div>
+          </div>
+          <div class="dl-row">
+            <div class="dl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 12h17M12 3.5c2.5 2.5 4 5.3 4 8.5s-1.5 6-4 8.5c-2.5-2.5-4-5.3-4-8.5s1.5-6 4-8.5Z" stroke="currentColor" stroke-width="1.2"/></svg></div>
+            <div class="dl-platform">Web / PWA</div>
+            <div class="dl-meta">Local browser setup <span>· run from source (no hosted web app)</span></div>
+            <div class="dl-actions">
+              <a class="dl-btn" href="https://github.com/HardDisk011/LUNA#web-local-browser-pwa" target="_blank" rel="noopener">Setup guide</a>
+              <a class="dl-btn ghost" href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">Documentation</a>
+            </div>
+          </div>
         </div>
 
-        <p class="downloads-footnote">
-          Need install steps, self-hosting, or the source code? See the <a href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">documentation on GitHub</a>.
-        </p>
+        <p class="downloads-footnote">All downloads and install instructions are on <a href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">GitHub Releases</a>.</p>
+      </div>
+    </section>
+
+    <!-- OPEN SOURCE -->
+    <section class="section" id="open-source" aria-label="Open source">
+      <div class="container">
+        <div class="oss-grid">
+          <div>
+            <p class="eyebrow">Open source</p>
+            <h2>Built in the open.</h2>
+            <p>LUNA is open source. Read the code, follow the project, report issues, or contribute. No black box, no fake “trust us” marketing.</p>
+          </div>
+          <div class="oss-links">
+            <a class="oss-link" href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">
+              <span class="oss-link-name">GitHub repository</span>
+              <span class="oss-link-desc">Source code, roadmap context, and project history.</span>
+              <span class="oss-link-action">View repo</span>
+            </a>
+            <a class="oss-link" href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">
+              <span class="oss-link-name">Documentation</span>
+              <span class="oss-link-desc">Setup, editions, and usage instructions.</span>
+              <span class="oss-link-action">Read docs</span>
+            </a>
+            <a class="oss-link" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
+              <span class="oss-link-name">Latest release</span>
+              <span class="oss-link-desc">Downloads and release notes for current builds.</span>
+              <span class="oss-link-action">Open releases</span>
+            </a>
+            <a class="oss-link" href="https://github.com/HardDisk011/LUNA/issues" target="_blank" rel="noopener">
+              <span class="oss-link-name">Issues &amp; contributions</span>
+              <span class="oss-link-desc">Report bugs, request features, or contribute improvements.</span>
+              <span class="oss-link-action">Open issues</span>
+            </a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1087,39 +1346,45 @@
 
           <div class="faq-list">
             <details class="faq-item">
+              <summary>What is LUNA?</summary>
+              <div class="faq-answer">
+                <p>LUNA is a free, open-source AI study assistant. It helps you chat with your documents, generate quizzes and flashcards, and review with spaced repetition.</p>
+              </div>
+            </details>
+            <details class="faq-item">
               <summary>Is LUNA free?</summary>
               <div class="faq-answer">
-                <p>Yes. LUNA is open source and free to download. If you choose BYOK, your API provider may charge for model usage. Local and self-hosted modes run on your own hardware.</p>
+                <p>Yes. LUNA is open source and free to download. If you choose BYOK, your API provider may charge for model usage.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>Do my documents get uploaded to LUNA servers?</summary>
+              <summary>Can I run LUNA locally?</summary>
               <div class="faq-answer">
-                <p>No. There are no LUNA-hosted servers. In local mode, inference runs on your device. In self-hosted mode, it runs on a server you control. In BYOK mode, requests are sent to the provider you configure.</p>
+                <p>Yes. Local mode runs inference on your own device using the supported local runtime. You can also self-host on your own server.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>What's the difference between Local, Self-hosted, and BYOK?</summary>
+              <summary>What is BYOK?</summary>
               <div class="faq-answer">
-                <p>Local runs the model on your own device. Self-hosted runs the model on a server you control and lets other devices connect to it. BYOK connects LUNA to an external OpenAI-compatible provider using your own API key.</p>
+                <p>BYOK means “bring your own key.” You connect LUNA to an OpenAI-compatible provider using your own API key and model. In that mode, requests are sent to the provider you configure.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>Which models can I use?</summary>
+              <summary>Can I host LUNA on my own server?</summary>
               <div class="faq-answer">
-                <p>In local and self-hosted modes, you can use models supported by Ollama or the local engine (for example Llama, Qwen, Mistral, or Gemma). In BYOK mode, you can use models from the OpenAI-compatible provider you configure.</p>
+                <p>Yes. LUNA includes a self-hosted server/gateway option for Linux. You can run it on a machine you control and connect from supported clients.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>What do I need for self-hosting?</summary>
+              <summary>Which platforms are supported?</summary>
               <div class="faq-answer">
-                <p>A Linux machine with Python 3 and Ollama is the typical setup. LUNA includes an installer and gateway. See the <a href="https://github.com/HardDisk011/LUNA#android-self-hosted-server--android-app" target="_blank" rel="noopener">self-hosted documentation</a> for the steps.</p>
+                <p>Desktop builds are available for macOS (Apple Silicon), Windows (x64), and Linux (x64/arm64). Android APKs are available, and there is a local web/PWA setup from source. See <a href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Releases</a> for current downloads.</p>
               </div>
             </details>
             <details class="faq-item">
-              <summary>Can I back up my data?</summary>
+              <summary>Where is my data stored?</summary>
               <div class="faq-answer">
-                <p>Yes. LUNA can export your local study data — chats, notes, flashcards, settings, and more — as a JSON backup, and restore it later.</p>
+                <p>Your study data is stored locally by the app. In local mode, inference stays on your device. In self-hosted mode, it runs on your server. In BYOK mode, requests go to the provider you configure.</p>
               </div>
             </details>
           </div>
@@ -1132,8 +1397,8 @@
       <div class="container">
         <div class="closing-inner">
           <p class="eyebrow">Get started</p>
-          <h2>Make studying feel lighter. Keep control while you do it.</h2>
-          <p>Download LUNA, choose your setup, and build a study workflow that actually belongs to you.</p>
+          <h2>Study smarter. Keep control while you do it.</h2>
+          <p>Download LUNA, choose the setup that fits you, and build a study workflow that belongs to you.</p>
           <div class="closing-actions">
             <a class="btn btn-primary" href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">
               Download LUNA
@@ -1161,10 +1426,12 @@
           </div>
         </div>
         <ul class="footer-links">
-          <li><a href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Releases</a></li>
+          <li><a href="#showcase">Product</a></li>
+          <li><a href="#features">Features</a></li>
+          <li><a href="#download">Download</a></li>
           <li><a href="https://github.com/HardDisk011/LUNA#readme" target="_blank" rel="noopener">Documentation</a></li>
           <li><a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">GitHub</a></li>
-          <li><a href="https://github.com/HardDisk011/LUNA/issues" target="_blank" rel="noopener">Issues</a></li>
+          <li><a href="https://github.com/HardDisk011/LUNA/releases/latest" target="_blank" rel="noopener">Releases</a></li>
           <li><a href="https://github.com/HardDisk011/LUNA/blob/main/ORIGIN.md" target="_blank" rel="noopener">Origin story</a></li>
         </ul>
       </div>
@@ -1219,7 +1486,6 @@
         m.addEventListener('mouseenter', function(){ activate(t); });
         m.addEventListener('focus', function(){ activate(t); });
         m.addEventListener('click', function(e){ e.preventDefault(); activate(t); });
-        m.addEventListener('mouseleave', function(){ /* keep last active for click/tap clarity */ });
       });
       callouts.forEach(function(c){
         var t = c.getAttribute('data-target');
@@ -1232,6 +1498,85 @@
       if (desktopScreen) {
         desktopScreen.addEventListener('mouseleave', function(){ clearActive(); });
       }
+
+      // Showcase view switcher
+      var views = {
+        chat: {
+          src: 'assets/luna-chat.png',
+          alt: 'LUNA desktop chat view showing a conversation grounded in a PDF document with sources.',
+          title: 'LUNA — Chat',
+          callouts: [
+            ['Workspace sidebar', 'Sessions, search, review, notes, and settings — kept close, without cluttering the conversation.'],
+            ['Document-grounded chat', 'Ask questions in plain language and get answers connected to the material you’re studying.'],
+            ['Sources in context', 'Responses can point back to document references, so you can check where information comes from.'],
+            ['Composer and tools', 'Attach files, pick a model, and use study tools from the same place you write.']
+          ]
+        },
+        documents: {
+          src: 'assets/luna-chat.png',
+          alt: 'LUNA desktop view showing a document-based conversation with an attached PDF and cited sources.',
+          title: 'LUNA — Documents',
+          callouts: [
+            ['Your materials', 'Keep study sessions and documents together so context stays close to the conversation.'],
+            ['Ask your PDF', 'Use chat to explain, summarize, and explore concepts from the documents you uploaded.'],
+            ['Visible references', 'Source references help you trace answers back to the original material.'],
+            ['Upload and go', 'Add files from the composer and keep working without breaking your flow.']
+          ]
+        },
+        study: {
+          src: 'assets/luna-quiz.png',
+          alt: 'LUNA desktop view showing the quiz study tool.',
+          title: 'LUNA — Study tools',
+          callouts: [
+            ['Study from the sidebar', 'Open review, notes, and other study areas without leaving your workspace.'],
+            ['Active practice', 'Turn material into quizzes and open questions to test what you actually understood.'],
+            ['Built for recall', 'Flashcards and spaced review help important concepts stick over time.'],
+            ['One workspace', 'Move between reading, asking, and practicing without switching apps.']
+          ]
+        },
+        settings: {
+          src: 'assets/luna-settings.png',
+          alt: 'LUNA desktop settings view showing provider and application options.',
+          title: 'LUNA — Settings',
+          callouts: [
+            ['Simple navigation', 'Settings live in the same calm workspace as the rest of LUNA.'],
+            ['Choose your setup', 'Configure local, self-hosted, or BYOK use based on how you want to run AI.'],
+            ['Model control', 'Pick the provider and model that fit your device, server, or API key.'],
+            ['Portable by design', 'Backup and restore options help keep your study data in your hands.']
+          ]
+        }
+      };
+      var segBtns = document.querySelectorAll('.seg-btn[data-view]');
+      var desktopShot = document.getElementById('desktopShot');
+      var desktopTitle = document.getElementById('desktopTitle');
+      function setView(name) {
+        var v = views[name];
+        if (!v || !desktopShot) return;
+        segBtns.forEach(function(b){
+          var on = b.getAttribute('data-view') === name;
+          b.classList.toggle('active', on);
+          b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        clearActive();
+        desktopShot.classList.add('is-swapping');
+        var swap = function() {
+          desktopShot.src = v.src;
+          desktopShot.alt = v.alt;
+          if (desktopTitle) desktopTitle.textContent = v.title;
+          for (var i = 0; i < 4; i++) {
+            var t = document.getElementById('callout-title-' + (i+1));
+            var p = document.getElementById('callout-text-' + (i+1));
+            if (t) t.textContent = v.callouts[i][0];
+            if (p) p.textContent = v.callouts[i][1];
+          }
+          requestAnimationFrame(function(){ desktopShot.classList.remove('is-swapping'); });
+        };
+        // swap after a short fade; also handle cached images
+        setTimeout(swap, 90);
+      }
+      segBtns.forEach(function(b){
+        b.addEventListener('click', function(){ setView(b.getAttribute('data-view')); });
+      });
 
       // Showcase reveal
       var showcaseReveal = document.getElementById('showcaseReveal');
