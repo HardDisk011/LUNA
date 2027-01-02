@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import { Brain, Plus, RefreshCw, Save, Trash2 } from 'lucide-react'
 
 import { completeAI } from '../lib/ai'
+import { useI18n } from '../lib/i18n'
 import type { ChatSettings } from '../lib/settings'
 import type { ChatMessage } from '../lib/types'
 import { Modal } from './Modal'
@@ -22,11 +23,12 @@ export function Memory({ messages, model, settings, summary, facts, onChange, on
   const [newFact, setNewFact] = useState('')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
   const abortRef = useRef<AbortController | null>(null)
 
   const generate = useCallback(async () => {
     if (!messages.length) {
-      setError('La sessione non contiene ancora messaggi.')
+      setError(t('memory.noMessages'))
       return
     }
     abortRef.current?.abort()
@@ -60,7 +62,7 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
       }
     } catch (caught) {
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Aggiornamento memoria non riuscito.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('memory.generationFailed'))
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null
@@ -78,8 +80,8 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
 
   return (
     <Modal
-      title="Memoria della sessione"
-      subtitle="Riassunto e fatti vengono aggiunti automaticamente al contesto delle risposte."
+      title={t('memory.title')}
+      subtitle={t('memory.subtitle')}
       onClose={() => {
         abortRef.current?.abort()
         onClose()
@@ -88,9 +90,9 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
     >
       <section className="settings-section">
         <div className="memory-head">
-          <h3>Riassunto</h3>
+          <h3>{t('memory.summary')}</h3>
           <button type="button" className="ghost-button" disabled={loading} onClick={() => void generate()}>
-            <RefreshCw size={14} className={loading ? 'spin' : ''} /> {loading ? 'Genero…' : 'Riassumi chat'}
+            <RefreshCw size={14} className={loading ? 'spin' : ''} /> {loading ? t('memory.generating') : t('memory.summarize')}
           </button>
         </div>
         <textarea
@@ -98,12 +100,12 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
           value={draftSummary}
           onChange={(event) => setDraftSummary(event.target.value)}
           rows={5}
-          placeholder="Riassunto stabile della conversazione…"
+          placeholder={t('memory.summaryPlaceholder')}
         />
       </section>
 
       <section className="settings-section">
-        <h3>Fatti pinnati</h3>
+        <h3>{t('memory.facts')}</h3>
         <div className="preset-save-row">
           <input
             value={newFact}
@@ -111,15 +113,15 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
             onKeyDown={(event) => {
               if (event.key === 'Enter') addFact()
             }}
-            placeholder="Es. Preferisce spiegazioni brevi"
-            aria-label="Nuovo fatto da ricordare"
+            placeholder={t('memory.factPlaceholder')}
+            aria-label={t('memory.newFactAria')}
           />
           <button type="button" className="ghost-button" disabled={!newFact.trim()} onClick={addFact}>
-            <Plus size={14} /> Aggiungi
+            <Plus size={14} /> {t('memory.add')}
           </button>
         </div>
         {draftFacts.length === 0 ? (
-          <p className="settings-hint">Nessun fatto pinnato.</p>
+          <p className="settings-hint">{t('memory.noFacts')}</p>
         ) : (
           <div className="preset-list">
             {draftFacts.map((fact, index) => (
@@ -128,7 +130,7 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
                 <button
                   type="button"
                   className="icon-button"
-                  title="Rimuovi fatto"
+                  title={t('memory.removeFact')}
                   onClick={() => setDraftFacts((current) => current.filter((_, position) => position !== index))}
                 >
                   <Trash2 size={13} />
@@ -143,7 +145,7 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
 
       <div className="modal-actions">
         <button type="button" className="ghost-button" onClick={() => setDraftFacts([])}>
-          <Trash2 size={14} /> Svuota fatti
+          <Trash2 size={14} /> {t('memory.clearFacts')}
         </button>
         <button
           type="button"
@@ -153,12 +155,12 @@ Il riassunto deve essere breve, massimo 120 parole. I facts sono informazioni st
             onClose()
           }}
         >
-          <Save size={14} /> Salva memoria
+          <Save size={14} /> {t('memory.save')}
         </button>
       </div>
 
       <div className="memory-note">
-        <Brain size={14} /> {draftSummary ? 'Memoria attiva' : 'Memoria vuota'} · {draftFacts.length} fatti
+        <Brain size={14} /> {draftSummary ? t('memory.active') : t('memory.empty')} · {t('memory.factsCount', { count: draftFacts.length })}
       </div>
     </Modal>
   )

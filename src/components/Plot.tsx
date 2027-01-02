@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 
 import type { PlotPoint } from '../lib/tools'
+import { useI18n } from '../lib/i18n'
 import { formatNumber } from '../lib/tools'
 
 interface PlotProps {
@@ -24,6 +25,7 @@ function niceStep(span: number): number {
 }
 
 export function Plot({ points, expression, xLabel, yLabel, height = 260 }: PlotProps) {
+  const { t } = useI18n()
   const chart = useMemo(() => {
     if (points.length < 2) return null
     const xs = points.map((point) => point.x)
@@ -61,7 +63,7 @@ export function Plot({ points, expression, xLabel, yLabel, height = 260 }: PlotP
     return { scaleX, scaleY, path, xTicks, yTicks, zeroX, zeroY, plotWidth, plotHeight }
   }, [points, height])
 
-  if (!chart) return <div className="plot-empty">Nessun punto da tracciare.</div>
+  if (!chart) return <div className="plot-empty">{t('plot.empty')}</div>
 
   return (
     <figure className="plot-figure">

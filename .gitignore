@@ -11,6 +11,8 @@ release/
 assets/luna.iconset/
 .env
 .env.*
+*.sqlite3
+scripts/data/
 .DS_Store
 android/
 build-selfhosted/

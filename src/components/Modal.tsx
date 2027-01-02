@@ -1,4 +1,6 @@
 import { useEffect, type ReactNode } from 'react'
+
+import { useI18n } from '../lib/i18n'
 import { X } from 'lucide-react'
 
 interface ModalProps {
@@ -10,6 +12,7 @@ interface ModalProps {
 }
 
 export function Modal({ title, subtitle, onClose, wide = false, children }: ModalProps) {
+  const { t } = useI18n()
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') onClose()
@@ -32,7 +35,7 @@ export function Modal({ title, subtitle, onClose, wide = false, children }: Moda
             <h2>{title}</h2>
             {subtitle && <p>{subtitle}</p>}
           </div>
-          <button type="button" className="icon-button" onClick={onClose} aria-label="Chiudi">
+          <button type="button" className="icon-button" onClick={onClose} aria-label={t('common.close')}>
             <X size={17} />
           </button>
         </header>

@@ -11,6 +11,7 @@ import {
   type AnnotationRect,
 } from '../lib/annotations'
 
+import { useI18n } from '../lib/i18n'
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
 const pdfWorkerSrc = workerSrc
 
@@ -29,6 +30,7 @@ interface PendingSelection {
 }
 
 export function PdfViewer({ source, page, query, file }: PdfViewerProps) {
+  const { t } = useI18n()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -127,7 +129,7 @@ export function PdfViewer({ source, page, query, file }: PdfViewerProps) {
           highlight(textLayer, query)
         }
       } catch (caught) {
-        if (alive) setError((caught as Error).message || 'Impossibile aprire il PDF.')
+        if (alive) setError((caught as Error).message || t('pdf.openError'))
       }
     })()
     return () => {
@@ -226,7 +228,7 @@ export function PdfViewer({ source, page, query, file }: PdfViewerProps) {
         <div className="annotation-panel">
           <div className="annotation-panel-head">
             <strong>Evidenziazioni</strong>
-            <button type="button" className="icon-button" onClick={() => setPanelOpen(false)} aria-label="Chiudi">
+            <button type="button" className="icon-button" onClick={() => setPanelOpen(false)} aria-label={t('pdf.close')}>
               <X size={13} />
             </button>
           </div>
@@ -241,7 +243,7 @@ export function PdfViewer({ source, page, query, file }: PdfViewerProps) {
                     <p>{annotation.quote}</p>
                     {annotation.note && <small>{annotation.note}</small>}
                   </button>
-                  <button type="button" className="icon-button" onClick={() => remove(annotation.id)} aria-label="Elimina">
+                  <button type="button" className="icon-button" onClick={() => remove(annotation.id)} aria-label={t('pdf.delete')}>
                     <Trash2 size={12} />
                   </button>
                 </div>

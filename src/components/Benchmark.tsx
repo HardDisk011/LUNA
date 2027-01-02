@@ -1,5 +1,7 @@
 import { Activity, Trash2 } from 'lucide-react'
 
+import { useI18n } from '../lib/i18n'
+
 import type { BenchmarkResult } from '../lib/types'
 import { Modal } from './Modal'
 
@@ -12,27 +14,28 @@ interface BenchmarkProps {
 }
 
 export function Benchmark({ results, running, onRun, onClear, onClose }: BenchmarkProps) {
+  const { t } = useI18n()
   return (
     <Modal
-      title="Benchmark modelli"
-      subtitle="Velocità reale misurata sulla tua macchina, in token al secondo."
+      title={t('benchmark.title')}
+      subtitle={t('benchmark.subtitle')}
       onClose={onClose}
       wide
     >
       <div className="benchmark-toolbar">
         <button type="button" className="primary-button" onClick={onRun} disabled={Boolean(running)}>
-          <Activity size={14} /> {running ? `Test di ${running}…` : 'Misura modello attivo'}
+          <Activity size={14} /> {running ? t('benchmark.testing', { model: running }) : t('benchmark.runActive')}
         </button>
         {results.length > 0 && (
           <button type="button" className="ghost-button" onClick={onClear}>
-            <Trash2 size={14} /> Cancella storico
+            <Trash2 size={14} /> {t('benchmark.clearHistory')}
           </button>
         )}
       </div>
 
       {results.length === 0 ? (
         <div className="empty-state">
-          <p>Nessuna misurazione. Avvia un benchmark per vedere i risultati.</p>
+          <p>{t('benchmark.empty')}</p>
         </div>
       ) : (
         <div className="benchmark-list">
@@ -41,7 +44,7 @@ export function Benchmark({ results, running, onRun, onClear, onClose }: Benchma
               <strong>{result.model}</strong>
               <span className="benchmark-speed">{result.tokensPerSecond} tok/s</span>
               <small>
-                latenza {result.latencyMs} ms · totale {result.totalMs} ms ·{' '}
+                {t('benchmark.latency', { ms: result.latencyMs })} · {t('benchmark.total', { ms: result.totalMs })} ·{' '}
                 {new Date(result.at).toLocaleString('it-IT')}
               </small>
             </div>

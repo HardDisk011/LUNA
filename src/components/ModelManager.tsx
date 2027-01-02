@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { HardDrive, Trash2 } from 'lucide-react'
 
+import { useI18n } from '../lib/i18n'
 import type { OllamaModel } from '../lib/ollama'
 import { Modal } from './Modal'
 
@@ -19,13 +20,14 @@ export function formatSize(bytes: number): string {
 
 export function ModelManager({ models, activeModel, onDelete, onClose }: ModelManagerProps) {
   const [confirming, setConfirming] = useState<string | null>(null)
+  const { t } = useI18n()
   const total = models.reduce((sum, model) => sum + model.size, 0)
   const max = Math.max(...models.map((model) => model.size), 1)
 
   return (
     <Modal
-      title="Gestione modelli"
-      subtitle="Modelli locali installati e spazio occupato su disco."
+      title={t('modelManager.title')}
+      subtitle={t('modelManager.subtitle')}
       onClose={onClose}
       wide
     >
@@ -33,7 +35,7 @@ export function ModelManager({ models, activeModel, onDelete, onClose }: ModelMa
         <HardDrive size={20} />
         <div>
           <strong>{formatSize(total)}</strong>
-          <span>occupati da {models.length} modelli</span>
+          <span>{t('modelManager.occupied', { count: models.length })}</span>
         </div>
       </div>
 
@@ -43,7 +45,7 @@ export function ModelManager({ models, activeModel, onDelete, onClose }: ModelMa
             <div className="model-manager-head">
               <div>
                 <strong>{model.name}</strong>
-                {model.name === activeModel && <span className="tag tag--ready">attivo</span>}
+                {model.name === activeModel && <span className="tag tag--ready">{t('modelManager.active')}</span>}
               </div>
               <span className="muted">{formatSize(model.size)}</span>
             </div>
@@ -63,10 +65,10 @@ export function ModelManager({ models, activeModel, onDelete, onClose }: ModelMa
                       setConfirming(null)
                     }}
                   >
-                    Conferma rimozione
+                    {t('modelManager.confirmRemoval')}
                   </button>
                   <button type="button" className="text-button" onClick={() => setConfirming(null)}>
-                    Annulla
+                    {t('modelManager.cancel')}
                   </button>
                 </div>
               ) : (
@@ -74,10 +76,10 @@ export function ModelManager({ models, activeModel, onDelete, onClose }: ModelMa
                   type="button"
                   className="text-button"
                   disabled={model.name === activeModel}
-                  title={model.name === activeModel ? 'Non puoi rimuovere il modello attivo' : 'Rimuovi modello'}
+                  title={model.name === activeModel ? t('modelManager.cannotRemoveActive') : t('modelManager.removeModel')}
                   onClick={() => setConfirming(model.name)}
                 >
-                  <Trash2 size={13} /> Rimuovi
+                  <Trash2 size={13} /> {t('modelManager.remove')}
                 </button>
               )}
             </div>

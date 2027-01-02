@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# LUNA Self-Hosted AI server installer (Linux only, systemd + Ollama + LUNA gateway)
+# LUNA Self-Hosted server installer (Linux only, systemd + Ollama + AI gateway + web app + admin dashboard)
 # Usage:
 #   curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-selfhosted-server.sh | sudo bash
 #   sudo bash scripts/install-selfhosted-server.sh [--port 3210] [--model qwen2.5:3b] [--token SECRET] [--no-token] [--no-pull] [--uninstall]
@@ -16,9 +16,12 @@ TOKEN=""
 TOKEN_SET=0
 NO_TOKEN=0
 GATEWAY_URL="${LUNA_SELFHOSTED_GATEWAY_URL:-}"
+WEB_URL="${LUNA_SELFHOSTED_WEB_URL:-}"
+VERSION="${LUNA_SELFHOSTED_VERSION:-2.3.1}"
 PULL=1
 UNINSTALL=0
 PURGE_OLLAMA=0
+KEEP_DATA=0
 
 DEFAULT_GATEWAY_URL="https://raw.githubusercontent.com/HardDisk011/LUNA/${LUNA_REF:-main}/scripts/luna-selfhosted-server.py"
 DEFAULT_QR_URL="https://raw.githubusercontent.com/HardDisk011/LUNA/${LUNA_REF:-main}/scripts/luna_qr.py"
@@ -40,12 +43,15 @@ Options:
   --no-token           Explicitly disable authentication (LAN/VPN only, not recommended)
   --ollama-host URL    Upstream Ollama URL (default: http://127.0.0.1:11434; skips local Ollama setup)
   --gateway-url URL    Override the gateway download URL (or set LUNA_SELFHOSTED_GATEWAY_URL)
-  --uninstall          Remove the LUNA gateway service and files
+  --web-url URL        Override the bundled web app tarball URL (or set LUNA_SELFHOSTED_WEB_URL)
+  --uninstall          Remove the LUNA server service and files (including synced chats)
+  --keep-data          With --uninstall, preserve /opt/luna-selfhosted/data
   --purge-ollama       With --uninstall, also remove Ollama
   -h, --help           Show this help
 
 On a fresh install a random token is generated automatically and printed once.
-Re-running the installer updates the gateway while preserving port, token and Ollama URL.
+Re-running the installer updates gateway and web app while preserving port, token,
+Ollama URL and synced data (stored in /opt/luna-selfhosted/data).
 EOF
 }
 
@@ -59,7 +65,9 @@ while [ $# -gt 0 ]; do
     --no-token) NO_TOKEN=1; shift ;;
     --ollama-host) OLLAMA_HOST="${2:-}"; OLLAMA_HOST_SET=1; shift 2 ;;
     --gateway-url) GATEWAY_URL="${2:-}"; shift 2 ;;
+    --web-url) WEB_URL="${2:-}"; shift 2 ;;
     --uninstall) UNINSTALL=1; shift ;;
+    --keep-data) KEEP_DATA=1; shift ;;
     --purge-ollama) PURGE_OLLAMA=1; shift ;;
     -h|--help) usage; exit 0 ;;
     *) err "Opzione sconosciuta: $1 (usa --help)" ;;
@@ -181,7 +189,18 @@ if [ "$UNINSTALL" -eq 1 ]; then
   systemctl stop luna-selfhosted.service 2>/dev/null || true
   systemctl disable luna-selfhosted.service 2>/dev/null || true
   rm -f "$UNIT"
-  rm -rf "$INSTALL_DIR"
+  if [ "$KEEP_DATA" -eq 1 ] && [ -d "$INSTALL_DIR/data" ]; then
+    DATA_BACKUP="$(mktemp -d)"
+    cp -a "$INSTALL_DIR/data" "$DATA_BACKUP/" || err "Impossibile preservare i dati in $INSTALL_DIR/data."
+    rm -rf "$INSTALL_DIR"
+    mkdir -p "$INSTALL_DIR"
+    cp -a "$DATA_BACKUP/data" "$INSTALL_DIR/" || err "Impossibile ripristinare i dati."
+    rm -rf "$DATA_BACKUP"
+    log "Dati sincronizzati preservati in $INSTALL_DIR/data."
+  else
+    log "ATTENZIONE: rimozione anche delle chat e dei dati sincronizzati in $INSTALL_DIR/data (usa --keep-data per conservarli)."
+    rm -rf "$INSTALL_DIR"
+  fi
   configure_firewall remove
   systemctl daemon-reload
   if [ "$PURGE_OLLAMA" -eq 1 ]; then
@@ -210,7 +229,41 @@ else
     || err "Impossibile scaricare il gateway. Verifica la connessione o usa --gateway-url <URL>."
 fi
 chmod 755 "$INSTALL_DIR/server.py"
-grep -q 'LUNA Self-Hosted AI gateway' "$INSTALL_DIR/server.py" || err "File gateway non valido."
+grep -q 'LUNA Self-Hosted' "$INSTALL_DIR/server.py" || err "File gateway non valido."
+
+# Bundle the LUNA web app so the server itself hosts the browser edition.
+WEB_DIR="$INSTALL_DIR/web"
+DATA_DIR="$INSTALL_DIR/data"
+mkdir -p "$DATA_DIR"
+if [ -f "$SCRIPT_DIR/dist/index.html" ]; then
+  log "Copia bundle web locale..."
+  rm -rf "$WEB_DIR"
+  mkdir -p "$WEB_DIR"
+  cp -a "$SCRIPT_DIR/dist/." "$WEB_DIR/"
+elif [ -n "$WEB_URL" ] || [ -n "${LUNA_SELFHOSTED_WEB_URL:-}" ]; then
+  BUNDLE_URL="${WEB_URL:-$LUNA_SELFHOSTED_WEB_URL}"
+  log "Download bundle web da $BUNDLE_URL..."
+  BUNDLE_TMP="$(mktemp)"
+  curl -fsSL "$BUNDLE_URL" -o "$BUNDLE_TMP" || err "Impossibile scaricare il bundle web da $BUNDLE_URL."
+  rm -rf "$WEB_DIR"
+  mkdir -p "$WEB_DIR"
+  tar -xzf "$BUNDLE_TMP" -C "$WEB_DIR" 2>/dev/null || unzip -q "$BUNDLE_TMP" -d "$WEB_DIR" 2>/dev/null \
+    || err "Formato bundle web non riconosciuto (atteso .tar.gz o .zip)."
+  rm -f "$BUNDLE_TMP"
+else
+  DEFAULT_WEB_URL="https://github.com/HardDisk011/LUNA/releases/latest/download/luna-selfhosted-web.tar.gz"
+  log "Download bundle web da $DEFAULT_WEB_URL..."
+  BUNDLE_TMP="$(mktemp)"
+  if curl -fsSL "$DEFAULT_WEB_URL" -o "$BUNDLE_TMP"; then
+    rm -rf "$WEB_DIR"
+    mkdir -p "$WEB_DIR"
+    tar -xzf "$BUNDLE_TMP" -C "$WEB_DIR" 2>/dev/null || err "Formato bundle web non valido."
+    log "Bundle web installato in $WEB_DIR."
+  else
+    log "AVVISO: bundle web non disponibile; la dashboard admin resta accessibile su /admin."
+  fi
+  rm -f "$BUNDLE_TMP"
+fi
 
 # QR helper is optional: only needed to display the pairing QR in the terminal.
 if [ -f "$LOCAL_QR" ]; then
@@ -270,6 +323,9 @@ LUNA_SELFHOSTED_HOST=0.0.0.0
 LUNA_SELFHOSTED_PORT=${PORT}
 LUNA_SELFHOSTED_OLLAMA=${OLLAMA_HOST}
 LUNA_SELFHOSTED_TOKEN=${TOKEN}
+LUNA_SELFHOSTED_DATA_DIR=${DATA_DIR}
+LUNA_SELFHOSTED_WEB_DIR=${WEB_DIR}
+LUNA_SELFHOSTED_VERSION=${VERSION}
 EOF
 chmod 600 "$ENV_FILE"
 umask 022
@@ -320,6 +376,7 @@ fi
 
 echo
 log "Installazione completata."
+log "App web LUNA: http://<IP-del-server>:${PORT}/  ·  Dashboard admin: http://<IP-del-server>:${PORT}/admin"
 log "Gateway: http://<IP-del-server>:${PORT}/v1  (health: /health)"
 if [ -n "$TOKEN" ]; then
   if [ "${GENERATED_TOKEN:-0}" -eq 1 ]; then

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Calculator, Globe, LineChart, Ruler, Sigma, TriangleAlert } from 'lucide-react'
 
+import { useI18n } from '../lib/i18n'
 import type { ToolRun } from '../lib/tools'
 import { Plot } from './Plot'
 
@@ -14,6 +15,7 @@ const ICONS = {
 } as const
 
 export function ToolCard({ run }: { run: ToolRun }) {
+  const { t } = useI18n()
   const [open, setOpen] = useState(run.name !== 'web_fetch' && run.name !== 'web_search')
   const Icon = ICONS[run.name] ?? Sigma
   const hasPlot = Boolean(run.points && run.points.length > 1)
@@ -33,7 +35,7 @@ export function ToolCard({ run }: { run: ToolRun }) {
         </div>
         {(detail || hasPlot) && run.name !== 'plot_function' && (
           <button type="button" className="text-button" onClick={() => setOpen((value) => !value)}>
-            {open ? 'Chiudi' : 'Dettagli'}
+            {open ? t('common.close') : t('tool.details')}
           </button>
         )}
       </div>

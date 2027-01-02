@@ -77,11 +77,7 @@ interface ChatProps {
   onSlashAction: (action: 'studio' | 'quiz' | 'open' | 'clear') => void
 }
 
-const SUGGESTIONS = [
-  'Spiegami la fotosintesi in modo semplice',
-  'Fai un riassunto del documento allegato',
-  'Crea una tabella con i concetti principali',
-]
+const SUGGESTION_KEYS = ['chat.suggestion1', 'chat.suggestion2', 'chat.suggestion3'] as const
 
 export function Chat({
   commands,
@@ -272,28 +268,28 @@ export function Chat({
           <button
             type="button"
             className={`ghost-button${deepReasoning ? ' ghost-button--active' : ''}`}
-            title="Ragionamento profondo"
+            title={t('chat.reasoningDeep')}
             aria-pressed={deepReasoning}
             onClick={onToggleDeepReasoning}
           >
             <Brain size={14} /> <span className="btn-label">Deep</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Flashcard dal documento" aria-label="Apri modalità studio" onClick={onStudy}>
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title={t('chat.studyDocAria')} aria-label={t('chat.openStudy')} onClick={onStudy}>
             <BookOpen size={14} /> <span className="btn-label">Studio</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Quiz dal documento" aria-label="Apri quiz" onClick={onQuiz}>
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title={t('chat.quizDocAria')} aria-label={t('chat.openQuiz')} onClick={onQuiz}>
             <Sparkles size={14} /> <span className="btn-label">Quiz</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title="Domande aperte dal documento" aria-label="Apri domande aperte" onClick={onOpenQuestions}>
+          <button type="button" className="ghost-button mobile-hide" disabled={files.length === 0} title={t('chat.openDocAria')} aria-label={t('chat.openQuestions')} onClick={onOpenQuestions}>
             <FileQuestion size={14} /> <span className="btn-label">Aperte</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" aria-label="Memoria sessione" onClick={onMemory}>
+          <button type="button" className="ghost-button mobile-hide" aria-label={t('chat.openMemory')} onClick={onMemory}>
             <Brain size={14} /> <span className="btn-label">Memoria</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" aria-label="Ispeziona contesto" onClick={onInspector}>
+          <button type="button" className="ghost-button mobile-hide" aria-label={t('chat.openInspector')} onClick={onInspector}>
             <RefreshCw size={14} /> <span className="btn-label">Inspector</span>
           </button>
-          <button type="button" className="ghost-button mobile-hide" aria-label="Impostazioni" onClick={onSettings}>
+          <button type="button" className="ghost-button mobile-hide" aria-label={t('chat.settings')} onClick={onSettings}>
             <Settings2 size={14} /> <span className="btn-label">Impostazioni</span>
           </button>
         </div>
@@ -306,9 +302,9 @@ export function Chat({
             <h2>Da dove iniziamo?</h2>
             <p>Scrivi un messaggio, allega un documento o usa una delle domande qui sotto.</p>
             <div className="suggestions">
-              {SUGGESTIONS.map((suggestion) => (
-                <button key={suggestion} type="button" onClick={() => onSend(suggestion)}>
-                  {suggestion} <ArrowUp size={13} />
+              {SUGGESTION_KEYS.map((key) => (
+                <button key={key} type="button" onClick={() => onSend(t(key))}>
+                  {t(key)} <ArrowUp size={13} />
                 </button>
               ))}
             </div>
@@ -406,27 +402,27 @@ export function Chat({
               )}
 
               {message.stats?.doneReason === 'length' && (
-                <div className="message-truncated">TRONCATO · limite contesto raggiunto</div>
+                <div className="message-truncated">{t('chat.truncated')}</div>
               )}
 
               <div className="message-controls">
-                <button type="button" onClick={() => void copy(message)} title="Copia">
+                <button type="button" onClick={() => void copy(message)} title={t('chat.copy')}>
                   {copiedId === message.id ? <Check size={13} /> : <Copy size={13} />}
                 </button>
                 {message.role === 'user' && (
-                  <button type="button" onClick={() => onEdit(message)} title="Modifica">
+                  <button type="button" onClick={() => onEdit(message)} title={t('chat.edit')}>
                     <Pencil size={13} />
                   </button>
                 )}
                 {message.role === 'assistant' && messages[messages.length - 1]?.id === message.id && (
                   <>
-                    <button type="button" onClick={onRegenerate} title="Rigenera">
+                    <button type="button" onClick={onRegenerate} title={t('common.regenerate')}>
                       <RotateCcw size={13} />
                     </button>
                     <button
                       type="button"
                       onClick={() => setRegenFor(regenFor === message.id ? null : message.id)}
-                      title="Rigenera con un altro modello"
+                      title={t('chat.regenerateWithModel')}
                       aria-expanded={regenFor === message.id}
                     >
                       <RefreshCw size={13} />
@@ -434,7 +430,7 @@ export function Chat({
                     {regenFor === message.id && (
                       <div className="regen-menu">
                         {models.length === 0 ? (
-                          <span className="muted">Nessun modello</span>
+                          <span className="muted">{t('chat.noModel')}</span>
                         ) : (
                           models.map((name) => (
                             <button
@@ -482,7 +478,7 @@ export function Chat({
             {files.map((file) => (
               <span key={file.name} className="attachment-chip">
                 {file.name}
-                <button type="button" onClick={() => onRemoveFile(file.name)} aria-label={`Rimuovi ${file.name}`}>
+                <button type="button" onClick={() => onRemoveFile(file.name)} aria-label={t('chat.removeAttachment', { name: file.name })}>
                   <X size={12} />
                 </button>
               </span>
@@ -490,7 +486,7 @@ export function Chat({
             {images.map((image) => (
               <span key={image.name} className="attachment-chip attachment-chip--image">
                 {image.name}
-                <button type="button" onClick={() => onRemoveImage(image.name)} aria-label={`Rimuovi ${image.name}`}>
+                <button type="button" onClick={() => onRemoveImage(image.name)} aria-label={t('chat.removeAttachment', { name: image.name })}>
                   <X size={12} />
                 </button>
               </span>
@@ -530,7 +526,7 @@ export function Chat({
               applyCommand(slashMatches[0])
             }
           }}
-          placeholder={streaming ? 'L.U.N.A. sta rispondendo…' : 'Scrivi a L.U.N.A. · / per i comandi'}
+          placeholder={streaming ? t('chat.placeholderBusy') : t('chat.placeholder')}
           rows={2}
         />
 
@@ -557,24 +553,24 @@ export function Chat({
               void extractImage(file)
                 .then((data) => onImage({ name: data.name, base64: data.base64 }))
                 .catch((caught: Error) =>
-                  onImageError?.(caught.message || "Impossibile leggere l'immagine."),
+                  onImageError?.(caught.message || t('chat.imageReadError')),
                 )
               event.target.value = ''
             }}
           />
 
           <div className="composer-tools">
-            <button type="button" className="icon-button" title="Allega documento" onClick={() => fileRef.current?.click()}>
+            <button type="button" className="icon-button" title={t('chat.attachDoc')} onClick={() => fileRef.current?.click()}>
               <Paperclip size={16} />
             </button>
-            <button type="button" className="icon-button" title="Allega immagine" onClick={() => imageRef.current?.click()}>
+            <button type="button" className="icon-button" title={t('chat.attachImage')} onClick={() => imageRef.current?.click()}>
               <ImagePlus size={16} />
             </button>
             {dictationSupported() && (
               <button
                 type="button"
                 className={`icon-button${listening ? ' icon-button--live' : ''}`}
-                title="Dettatura vocale"
+                title={t('chat.dictation')}
                 onClick={toggleDictation}
               >
                 <Mic size={16} />
@@ -583,26 +579,26 @@ export function Chat({
             <button
               type="button"
               className={`icon-button mobile-hide${speakEnabled ? ' icon-button--live' : ''}`}
-              aria-label="Risposte vocali"
-              title="Risposte vocali"
+              aria-label={t('chat.voiceReplies')}
+              title={t('chat.voiceReplies')}
               onClick={onSpeakToggle}
             >
               {speakEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
             </button>
-            <button type="button" className="icon-button mobile-hide" title="Cancella chat" onClick={onClear}>
+            <button type="button" className="icon-button mobile-hide" title={t('chat.clearChat')} onClick={onClear}>
               <X size={16} />
             </button>
           </div>
 
-          <span className="composer-hint">⏎ invia · ⇧⏎ nuova riga</span>
+          <span className="composer-hint">{t('chat.hint')}</span>
 
           {streaming && (
             <button type="button" className="composer-button composer-button--stop" onClick={onStop}>
-              <Square size={15} /> Ferma
+              <Square size={15} /> {t('chat.stop')}
             </button>
           )}
           <button type="submit" className="composer-button" disabled={!draft.trim()}>
-            {streaming ? 'Accoda' : 'Invia'} <ArrowUp size={15} />
+            {streaming ? t('chat.queue') : t('chat.send')} <ArrowUp size={15} />
           </button>
         </div>
       </form>

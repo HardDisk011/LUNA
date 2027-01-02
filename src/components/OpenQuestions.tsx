@@ -3,6 +3,7 @@ import { Check, ChevronRight, RotateCcw, Sparkles, Trophy } from 'lucide-react'
 
 import { parseEvaluation, parseOpenQuestions, type OpenEvaluation, type OpenQuestion } from '../lib/markdown'
 import { completeAI } from '../lib/ai'
+import { useI18n } from '../lib/i18n'
 import { OPEN_EVAL_SYSTEM, OPEN_SYSTEM } from '../lib/persona'
 import type { ChatSettings } from '../lib/settings'
 import type { ContextFile } from '../lib/types'
@@ -16,6 +17,7 @@ interface OpenQuestionsProps {
 }
 
 export function OpenQuestions({ files, model, settings, onClose }: OpenQuestionsProps) {
+  const { t } = useI18n()
   const [questions, setQuestions] = useState<OpenQuestion[]>([])
   const [answers, setAnswers] = useState<string[]>([])
   const [evaluations, setEvaluations] = useState<(OpenEvaluation | null)[]>([])
@@ -68,7 +70,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
     } catch (caught) {
       if (abortRef.current !== controller) return
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Generazione non riuscita.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('open.generationFailed'))
     } finally {
       if (abortRef.current !== controller) return
       setLoading(false)
@@ -113,7 +115,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
       setEvaluations((current) => current.map((item, position) => (position === index ? evaluation : item)))
     } catch (caught) {
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Valutazione non riuscita.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('open.evalFailed'))
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null
@@ -176,7 +178,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
             {questions.map((item, position) => (
               <div key={position} className="quiz-review-item">
                 <strong>{item.domanda}</strong>
-                <p>{evaluations[position]?.giudizio ?? 'Nessuna valutazione.'}</p>
+                <p>{evaluations[position]?.giudizio ?? t('open.noEvaluation')}</p>
                 {evaluations[position]?.miglioramento && <span>{evaluations[position]?.miglioramento}</span>}
               </div>
             ))}
@@ -217,7 +219,7 @@ export function OpenQuestions({ files, model, settings, onClose }: OpenQuestions
               setAnswers((current) => current.map((item, position) => (position === index ? event.target.value : item)))
             }
             rows={7}
-            placeholder="Scrivi la tua risposta…"
+            placeholder={t('open.placeholder')}
             disabled={evaluating || Boolean(evaluation)}
           />
 

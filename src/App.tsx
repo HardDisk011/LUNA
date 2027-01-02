@@ -387,7 +387,7 @@ export default function App() {
         if (now - lastBack < 2000) void CapacitorApp.exitApp()
         else {
           lastBack = now
-          notify('Premi ancora per uscire')
+          notify(i18n.t('app.exitConfirm'))
         }
       }
     }).then((handle) => {
@@ -421,7 +421,7 @@ export default function App() {
     resetWorkspace()
     setSessionId(createSession(activeModel).id)
     setSessionsOpen(false)
-    notify('Nuova sessione creata')
+    notify(i18n.t('chat.sessionCreated'))
   }
 
   const openSession = (session: ChatSession) => {
@@ -435,7 +435,7 @@ export default function App() {
     setMemoryFacts(session.facts)
     if (session.model) setActiveModel(session.model)
     setSessionsOpen(false)
-    notify(`Sessione "${session.title}" aperta`)
+    notify(i18n.t('chat.sessionOpened', { title: session.title }))
   }
 
   const deleteSession = (id: string) => {
@@ -458,7 +458,7 @@ export default function App() {
         setSessionId(createSession(activeModel).id)
       }
     }
-    notify('Sessione eliminata')
+    notify(i18n.t('chat.sessionDeleted'))
   }
 
   const renameSession = (id: string, title: string) => {
@@ -491,9 +491,9 @@ export default function App() {
       setSessions(updated)
       for (const session of imported) void saveSession(session)
       openSession(imported[0])
-      notify(imported.length > 1 ? `${imported.length} sessioni importate` : 'Sessione importata')
+      notify(imported.length > 1 ? i18n.t('chat.sessionsImported', { count: imported.length }) : i18n.t('chat.sessionImported'))
     } catch (caught) {
-      setError((caught as Error).message || 'Importazione non riuscita.')
+      setError((caught as Error).message || i18n.t('chat.importFailed'))
     }
   }
 
@@ -582,7 +582,7 @@ export default function App() {
           .join('\n\n')
 
         const deepDirective = settings.deepReasoning
-          ? 'Modalità ragionamento profondo: ragiona passo-passo prima di rispondere, verifica i passaggi e la coerenza con il contesto, poi dai una risposta finale chiara e strutturata. Se non sei sicuro, esplicita i dubbi.'
+          ? i18n.t('app.deepModeToast', { state: i18n.t('app.on') })
           : ''
 
         const reserved =
@@ -769,7 +769,7 @@ export default function App() {
       sessionId,
     )
     setCards(result.cards)
-    notify(`${result.added} carte aggiunte al ripasso`)
+    notify(i18n.t('chat.reviewCount', { count: result.added }))
   }
 
   const openSessionById = (id: string) => {
@@ -785,38 +785,38 @@ export default function App() {
         ...current.filter((item) => item.name !== extracted.name),
         extracted,
       ])
-      notify(`Allegato ${extracted.name}`)
+      notify(i18n.t('chat.fileAttached', { name: extracted.name }))
     } catch (caught) {
-      setError((caught as Error).message || 'Impossibile leggere il file.')
+      setError((caught as Error).message || i18n.t('chat.fileReadError'))
     }
   }
 
   const addImage = async (image: ContextImage) => {
     let next = image
     if (settings.ocrImages) {
-      notify(`OCR di ${image.name}…`)
+      notify(i18n.t('chat.ocrRunning', { name: image.name }))
       try {
         const text = await ocrDataUrl(`data:image/jpeg;base64,${image.base64}`)
         if (text) next = { ...image, text: text.slice(0, 6000) }
       } catch {
-        notify(`OCR non disponibile per ${image.name}`)
+        notify(i18n.t('chat.ocrUnavailable', { name: image.name }))
       }
     }
     setImages((current) => [...current.filter((item) => item.name !== image.name), next])
-    notify(next.text ? `Immagine ${image.name} allegata (testo estratto)` : `Immagine ${image.name} allegata`)
+    notify(next.text ? i18n.t('chat.imageAttached', { name: image.name }) : i18n.t('chat.imageAttachedPlain', { name: image.name }))
   }
 
   const selectModel = async (name: string): Promise<boolean> => {
     if (models.some((model) => model.name === name)) {
       setActiveModel(name)
-      notify(`Modello ${name} attivo`)
+      notify(i18n.t('chat.modelActive', { name }))
       return true
     }
 
     pullAbort.current?.abort()
     const controller = new AbortController()
     pullAbort.current = controller
-    setProgress({ model: name, status: 'Avvio download…', percent: null })
+    setProgress({ model: name, status: i18n.t('chat.startingDownload'), percent: null })
     try {
       await pullModel(
         name,
@@ -827,12 +827,12 @@ export default function App() {
       setModels(updated)
       setActiveModel(name)
       setProgress(null)
-      notify(`${name} installato`)
+      notify(i18n.t('chat.modelInstalled', { name }))
       return true
     } catch (caught) {
       const failure = caught as Error
       if (failure.name !== 'AbortError') {
-        setError(failure.message || 'Download non riuscito.')
+        setError(failure.message || i18n.t('chat.downloadFailed'))
         setProgress(null)
       }
       return false
@@ -852,9 +852,9 @@ export default function App() {
       const updated = models.filter((model) => model.name !== name)
       setModels(updated)
       if (activeModel === name && updated[0]) setActiveModel(updated[0].name)
-      notify(`${name} rimosso`)
+      notify(i18n.t('chat.modelRemoved', { name }))
     } catch (caught) {
-      setError((caught as Error).message || 'Rimozione non riuscita.')
+      setError((caught as Error).message || i18n.t('chat.removeFailed'))
     }
   }
 
@@ -864,9 +864,9 @@ export default function App() {
     try {
       const result = await runBenchmark(activeModel)
       setBenchmarks((current) => [result, ...current.filter((item) => item.model !== result.model)])
-      notify(`${result.tokensPerSecond} tok/s misurati`)
+      notify(i18n.t('chat.benchmarkResult', { value: result.tokensPerSecond }))
     } catch (caught) {
-      setError((caught as Error).message || 'Benchmark non riuscito.')
+      setError((caught as Error).message || i18n.t('chat.benchmarkFailed'))
     } finally {
       setRunningBenchmark(null)
     }
@@ -889,7 +889,7 @@ export default function App() {
       },
     ])
     setCompareOpen(false)
-    notify('Risposta aggiunta alla chat')
+    notify(i18n.t('chat.answerAdded'))
   }
 
   const handleArtifact = (artifact: Artifact, index: number) => {
@@ -912,7 +912,7 @@ export default function App() {
 
   const handleSlashAction = (action: 'studio' | 'quiz' | 'open' | 'clear') => {
     if (action !== 'clear' && !files.length) {
-      notify('Allega prima un documento')
+      notify(i18n.t('chat.needDocument'))
       return
     }
     if (action === 'studio') setStudyOpen(true)
@@ -1177,7 +1177,7 @@ export default function App() {
           onChange={(summary, facts) => {
             setMemorySummary(summary)
             setMemoryFacts(facts)
-            notify('Memoria aggiornata')
+            notify(i18n.t('chat.memoryUpdated'))
           }}
           onClose={() => setMemoryOpen(false)}
         />
@@ -1251,12 +1251,12 @@ export default function App() {
           onUpdateTags={updateSessionTags}
           onExport={(session, format) => {
             void exportSession(session, format).catch((caught) =>
-              setError((caught as Error).message || 'Esportazione non riuscita.'),
+              setError((caught as Error).message || i18n.t('chat.exportFailed')),
             )
           }}
           onExportAll={() => {
             void exportSessions(sessions).catch((caught) =>
-              setError((caught as Error).message || 'Esportazione non riuscita.'),
+              setError((caught as Error).message || i18n.t('chat.exportFailed')),
             )
           }}
           onImport={(file) => void handleImportSession(file)}

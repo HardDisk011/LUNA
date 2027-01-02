@@ -7,6 +7,7 @@ import { type OllamaModel } from '../lib/ollama'
 import { streamAI } from '../lib/ai'
 import type { ChatSettings } from '../lib/settings'
 import type { Artifact, ChatStats, ContextFile } from '../lib/types'
+import { useI18n } from '../lib/i18n'
 import { Modal } from './Modal'
 import { Markdown } from './Markdown'
 
@@ -40,6 +41,7 @@ export function Compare({
   onArtifact,
   onClose,
 }: CompareProps) {
+  const { t } = useI18n()
   const names = models.map((model) => model.name)
   const [leftModel, setLeftModel] = useState(names.includes(activeModel) ? activeModel : names[0] ?? activeModel)
   const [rightModel, setRightModel] = useState(names.find((name) => name !== leftModel) ?? leftModel)
@@ -137,8 +139,8 @@ export function Compare({
 
   return (
     <Modal
-      title="Confronto modelli"
-      subtitle="Stessa domanda, due modelli, risposte affiancate."
+      title={t('compare.title')}
+      subtitle={t('compare.subtitle')}
       onClose={() => {
         stop()
         onClose()
@@ -146,14 +148,14 @@ export function Compare({
       wide
     >
       <div className="compare-setup">
-        <select value={leftModel} onChange={(event) => setLeftModel(event.target.value)} aria-label="Modello sinistro">
+        <select value={leftModel} onChange={(event) => setLeftModel(event.target.value)} aria-label={t('compare.leftModel')}>
           {names.map((name) => (
             <option key={name} value={name}>
               {name}
             </option>
           ))}
         </select>
-        <select value={rightModel} onChange={(event) => setRightModel(event.target.value)} aria-label="Modello destro">
+        <select value={rightModel} onChange={(event) => setRightModel(event.target.value)} aria-label={t('compare.rightModel')}>
           {names.map((name) => (
             <option key={name} value={name}>
               {name}
@@ -167,20 +169,20 @@ export function Compare({
         value={prompt}
         onChange={(event) => setPrompt(event.target.value)}
         rows={3}
-        placeholder="Scrivi la domanda da porre a entrambi i modelli…"
+        placeholder={t('compare.placeholder')}
       />
       {files.length > 0 && contextIndex && (
-        <p className="settings-hint">Verranno usati anche i documenti allegati alla sessione.</p>
+        <p className="settings-hint">{t('compare.docsHint')}</p>
       )}
 
       <div className="compare-actions">
         {busy ? (
           <button type="button" className="composer-button composer-button--stop" onClick={stop}>
-            <Square size={14} /> Ferma
+            <Square size={14} /> {t('compare.stop')}
           </button>
         ) : (
           <button type="button" className="primary-button" disabled={!prompt.trim() || !names.length} onClick={() => void run()}>
-            <Columns3 size={14} /> Confronta
+            <Columns3 size={14} /> {t('compare.run')}
           </button>
         )}
       </div>
@@ -198,12 +200,12 @@ export function Compare({
               ) : side.content ? (
                 <Markdown content={side.content} onArtifact={(artifact) => onArtifact(artifact)} />
               ) : (
-                <span className="muted">In attesa…</span>
+                <span className="muted">{t('compare.waiting')}</span>
               )}
             </div>
             <div className="compare-column-actions">
               <button type="button" className="ghost-button" disabled={!side.content} onClick={() => void copy(side.content, position)}>
-                <Copy size={13} /> {copied === position ? 'Copiato' : 'Copia'}
+                <Copy size={13} /> {copied === position ? t('compare.copied') : t('compare.copy')}
               </button>
               <button
                 type="button"
@@ -211,7 +213,7 @@ export function Compare({
                 disabled={!side.content || busy}
                 onClick={() => onInsert(side.content, position === 0 ? leftModel : rightModel)}
               >
-                <MessageSquarePlus size={13} /> In chat
+                <MessageSquarePlus size={13} /> {t('compare.toChat')}
               </button>
             </div>
           </section>

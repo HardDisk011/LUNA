@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ChangeEvent } from 'react'
 
+import { useI18n } from '../lib/i18n'
 import type { ChatSession } from '../lib/sessions'
 import { Modal } from './Modal'
 
@@ -33,6 +34,7 @@ export function Sessions({
   onImport,
   onClose,
 }: SessionsProps) {
+  const { t } = useI18n()
   const [query, setQuery] = useState('')
   const [tagFilter, setTagFilter] = useState('')
   const [renamingId, setRenamingId] = useState<string | null>(null)
@@ -77,24 +79,24 @@ export function Sessions({
   }
 
   return (
-    <Modal title="Sessioni" subtitle="Salvate automaticamente nel browser." onClose={onClose} wide>
+    <Modal title={t('sessions.title')} subtitle={t('sessions.subtitle')} onClose={onClose} wide>
       <div className="sessions-toolbar">
         <label className="search-field">
-          <span>Cerca</span>
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Titolo, testo, tag, modello…" />
+          <span>{t('sessions.search')}</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('sessions.searchPlaceholder')} />
         </label>
-        <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label="Filtro tag">
-          <option value="">Tutti i tag</option>
+        <select value={tagFilter} onChange={(e) => setTagFilter(e.target.value)} aria-label={t('sessions.filterTag')}>
+          <option value="">{t('sessions.allTags')}</option>
           {allTags.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
         </select>
-        <button type="button" className="ghost-button" onClick={onNew}>Nuova</button>
-        <button type="button" className="ghost-button" onClick={onExportAll} disabled={sessions.length === 0}>Esporta tutto</button>
-        <button type="button" className="ghost-button" onClick={() => fileRef.current?.click()}>Importa</button>
+        <button type="button" className="ghost-button" onClick={onNew}>{t('sessions.new')}</button>
+        <button type="button" className="ghost-button" onClick={onExportAll} disabled={sessions.length === 0}>{t('sessions.exportAll')}</button>
+        <button type="button" className="ghost-button" onClick={() => fileRef.current?.click()}>{t('sessions.import')}</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={handleImport} />
       </div>
 
       {filtered.length === 0 ? (
-        <div className="empty-state">{sessions.length ? 'Nessun risultato.' : 'Nessuna sessione salvata.'}</div>
+        <div className="empty-state">{sessions.length ? t('sessions.noResults') : t('sessions.none')}</div>
       ) : (
         <div className="session-list">
           {filtered.map((session) => (
@@ -112,7 +114,7 @@ export function Sessions({
                 ) : (
                   <button type="button" className="session-open" onClick={() => onSelect(session)}>
                     <strong>{session.title}</strong>
-                    <span>{formatDate(session.updatedAt)} · {session.messages.length} msg{session.model ? ` · ${session.model}` : ''}</span>
+                    <span>{formatDate(session.updatedAt)} · {session.messages.length} {t('sessions.messagesShort')}{session.model ? ` · ${session.model}` : ''}</span>
                   </button>
                 )}
                 <div className="session-tags">
@@ -121,16 +123,16 @@ export function Sessions({
                     onChange={(e) => setTagDraft((c) => ({ ...c, [session.id]: e.target.value }))}
                     onBlur={() => commitTags(session)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { commitTags(session); (e.target as HTMLInputElement).blur() } }}
-                    placeholder="tag, separati, da, virgola"
-                    aria-label={`Tag ${session.title}`}
+                    placeholder={t('sessions.tagsPlaceholder')}
+                    aria-label={t('sessions.tagAria', { title: session.title })}
                   />
                 </div>
               </div>
               <div className="session-actions">
-                <button type="button" onClick={() => { setRenamingId(session.id); setRenameValue(session.title) }}>Rinomina</button>
+                <button type="button" onClick={() => { setRenamingId(session.id); setRenameValue(session.title) }}>{t('sessions.rename')}</button>
                 <button type="button" onClick={() => onExport(session, 'json')}>JSON</button>
                 <button type="button" onClick={() => onExport(session, 'md')}>MD</button>
-                <button type="button" className="danger-text" onClick={() => { if (window.confirm(`Eliminare "${session.title}"?`)) onDelete(session.id) }}>Elimina</button>
+                <button type="button" className="danger-text" onClick={() => { if (window.confirm(t('sessions.deleteConfirm', { title: session.title }))) onDelete(session.id) }}>{t('common.delete')}</button>
               </div>
             </div>
           ))}

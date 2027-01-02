@@ -183,8 +183,8 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               onKeyDown={(event) => {
                 if (event.key === 'Enter') savePreset()
               }}
-              placeholder="Nome del preset"
-              aria-label="Nome del preset"
+              placeholder={t('settings.presetName')}
+              aria-label={t('settings.presetName')}
             />
             <button type="button" className="ghost-button" onClick={savePreset} disabled={!presetName.trim()}>
               <Plus size={14} /> Salva
@@ -203,7 +203,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
                   <button
                     type="button"
                     className="icon-button"
-                    title="Elimina preset"
+                    title={t('settings.deletePreset')}
                     onClick={() => onPresetsChange(presets.filter((item) => item.id !== preset.id))}
                   >
                     <Trash2 size={13} />

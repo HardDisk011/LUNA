@@ -45,7 +45,7 @@ export function Verify({ message, model, settings, onClose }: VerifyProps) {
       setReport(result)
     } catch (caught) {
       const failure = caught as Error
-      if (failure.name !== 'AbortError') setError(failure.message || 'Verifica non riuscita.')
+      if (failure.name !== 'AbortError') setError(failure.message || t('verify.failed'))
     } finally {
       if (abortRef.current === controller) {
         abortRef.current = null

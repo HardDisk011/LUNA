@@ -4,6 +4,7 @@ import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 
 import { copyText } from '../lib/clipboard'
+import { useI18n } from '../lib/i18n'
 import type { Artifact, ContextFile } from '../lib/types'
 import { MermaidBlock } from './Markdown'
 import { PdfViewer } from './PdfViewer'
@@ -19,6 +20,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
   const [index, setIndex] = useState(Math.min(initialIndex, artifacts.length - 1))
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const { t } = useI18n()
   const artifact = artifacts[index]
   const pdfSource = artifact?.kind === 'pdf' ? files.find((file) => file.name === artifact.file)?.source : undefined
   if (!artifact) return null
@@ -30,13 +32,13 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
   }
 
   return (
-    <aside className="artifact-panel" aria-label="Artifact">
+    <aside className="artifact-panel" aria-label={t('artifacts.title')}>
       <div className="artifact-panel-head">
         <div>
           <span className="section-label">// ARTIFACT</span>
-          <h3>{artifact.kind === 'code' ? artifact.language?.toUpperCase() ?? 'CODICE' : artifact.kind.toUpperCase()}</h3>
+          <h3>{artifact.kind === 'code' ? artifact.language?.toUpperCase() ?? t('artifacts.code') : artifact.kind.toUpperCase()}</h3>
         </div>
-        <button type="button" className="icon-button" onClick={onClose} aria-label="Chiudi artifact">
+        <button type="button" className="icon-button" onClick={onClose} aria-label={t('artifacts.close')}>
           <X size={16} />
         </button>
       </div>
@@ -53,7 +55,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
                 setError(null)
               }}
             >
-              {item.kind === 'code' ? item.language?.toUpperCase() ?? 'CODICE' : item.kind.toUpperCase()}
+              {item.kind === 'code' ? item.language?.toUpperCase() ?? t('artifacts.code') : item.kind.toUpperCase()}
             </button>
           ))}
         </div>
@@ -67,7 +69,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
             <PdfViewer source={pdfSource} page={artifact.page ?? 1} query={artifact.content} file={artifact.file} />
           ) : (
             <div className="pdf-missing">
-              <p>Il PDF originale non è più disponibile.</p>
+              <p>{t('artifacts.pdfMissing')}</p>
               <pre>{artifact.content}</pre>
             </div>
           )
@@ -91,7 +93,7 @@ export function Artifacts({ artifacts, initialIndex, files, onClose }: Artifacts
 
       <div className="artifact-panel-actions">
         <button type="button" className="ghost-button" onClick={() => void copy()}>
-          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? 'Copiato' : 'Copia'}
+          {copied ? <Check size={14} /> : <Copy size={14} />} {copied ? t('common.copied') : t('common.copy')}
         </button>
       </div>
     </aside>

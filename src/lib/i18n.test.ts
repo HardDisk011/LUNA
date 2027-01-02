@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { LANG_LABELS, makeI18n } from './i18n'
+import { I18N_KEYS, LANG_LABELS, makeI18n } from './i18n'
 
 describe('i18n', () => {
   it('translates known keys per language', () => {
@@ -19,6 +19,21 @@ describe('i18n', () => {
   it('falls back for unknown keys', () => {
     const en = makeI18n('en')
     expect(en.t('does.not.exist')).toBe('does.not.exist')
+  })
+
+  it('keeps every dictionary complete and placeholders aligned', () => {
+    const langs = Object.keys(LANG_LABELS) as Array<keyof typeof LANG_LABELS>
+    const reference = makeI18n('it').t
+    for (const lang of langs) {
+      const t = makeI18n(lang).t
+      for (const key of I18N_KEYS) {
+        expect(t(key), `${lang}:${key}`).not.toBe(key)
+        const vars = Object.fromEntries(
+          Array.from(reference(key).matchAll(/\{(\w+)\}/g)).map(([, name]) => [name, 'X']),
+        )
+        expect(t(key, vars), `${lang}:${key}`).not.toContain('{')
+      }
+    }
   })
 
   it('translates self-hosted strings in every supported language', () => {

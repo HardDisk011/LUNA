@@ -2,7 +2,7 @@
 
 **L.U.N.A.** (Learning Unified Neural Assistant) is a local-first study assistant built around a React/Vite frontend, a Python FastAPI backend, and a set of platform-specific wrappers. It helps you read and annotate documents, chat with AI models, generate quizzes and flashcards, review with spaced repetition, and keep notes — without depending on a hosted L.U.N.A. service.
 
-Current version: **2.3.0** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
+Current version: **2.3.1** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
 
 > There is no L.U.N.A. cloud account. Where your data and your model inference live depends on the edition you choose (see the edition matrix below).
 
@@ -149,7 +149,7 @@ npm run desktop:dmg        # DMG with bundled Python sidecar
 
 `npm run desktop:dmg` runs `npm run sidecar:build` (`scripts/build-sidecar.sh`) to freeze the Python backend before packaging.
 
-**Artifact:** `release/LUNA-<version>-arm64.dmg` (for 2.2.0: `LUNA-2.2.0-arm64.dmg`). The bundle is unsigned/`identity: null`; on first launch macOS may require **System Settings → Privacy & Security → Open Anyway**.
+**Artifact:** `release/LUNA-<version>-arm64.dmg` (for 2.3.1: `LUNA-2.3.1-arm64.dmg`). The bundle is unsigned/`identity: null`; on first launch macOS may require **System Settings → Privacy & Security → Open Anyway**.
 
 > **CI note:** there is currently no macOS runner in the release workflows, so macOS artifacts are produced from a local build rather than attached automatically to GitHub Releases.
 
@@ -172,13 +172,13 @@ irm https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-wind
 Options:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.2.0
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.3.1
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Silent
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Uninstall
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Help
 ```
 
-Environment variables for `irm|iex`: `$env:LUNA_VERSION="2.2.0"`, `$env:LUNA_SILENT="1"`. A `.cmd` wrapper is also provided at `scripts/install-windows.cmd`. The installer detects the existing installation via the Windows registry and can uninstall it cleanly; user data is preserved on uninstall (`deleteAppDataOnUninstall: false`).
+Environment variables for `irm|iex`: `$env:LUNA_VERSION="2.3.1"`, `$env:LUNA_SILENT="1"`. A `.cmd` wrapper is also provided at `scripts/install-windows.cmd`. The installer detects the existing installation via the Windows registry and can uninstall it cleanly; user data is preserved on uninstall (`deleteAppDataOnUninstall: false`).
 
 **Artifact:** `release/LUNA-<version>-x64.exe` (plus `.blockmap` for delta updates).
 
@@ -211,7 +211,7 @@ curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/insta
 Options:
 
 ```bash
-bash scripts/install-linux.sh --version 2.2.0   # specific version (default: latest)
+bash scripts/install-linux.sh --version 2.3.1   # specific version (default: latest)
 bash scripts/install-linux.sh --system           # system-wide under /opt/luna (requires sudo)
 bash scripts/install-linux.sh --user             # current user under ~/.local/opt/luna (default)
 bash scripts/install-linux.sh --deb              # prefer .deb on apt-based systems
@@ -421,7 +421,7 @@ npm run test:backend  # backend + self-hosted gateway/installer tests (pytest)
 | `.github/workflows/release-linux.yml` | `v*` tags, published release, manual | Linux AppImage + deb (x64 and arm64) + update metadata |
 | `.github/workflows/release-windows.yml` | `v*` tags, published release, manual | Windows NSIS x64 installer + `.blockmap` + `latest.yml` |
 
-Pushing a `v*` tag (e.g. `v2.2.0`) triggers the release workflows, which create/populate the GitHub Release using `GITHUB_TOKEN`.
+Pushing a `v*` tag (e.g. `v2.3.1`) triggers the release workflows, which create/populate the GitHub Release using `GITHUB_TOKEN`.
 
 ## Troubleshooting
 

@@ -1,5 +1,7 @@
 import { Download } from 'lucide-react'
 
+import { useI18n } from '../lib/i18n'
+
 import type { RequestSnapshot } from '../lib/types'
 import { Modal } from './Modal'
 
@@ -10,51 +12,52 @@ interface InspectorProps {
 }
 
 export function Inspector({ snapshot, onExport, onClose }: InspectorProps) {
+  const { t } = useI18n()
   return (
     <Modal
-      title="Inspector ultima richiesta"
-      subtitle="Cosa ha ricevuto il modello nell'ultimo invio."
+      title={t('inspector.title')}
+      subtitle={t('inspector.subtitle')}
       onClose={onClose}
       wide
     >
       {!snapshot ? (
         <div className="empty-state">
-          <p>Invia un messaggio per ispezionare la richiesta.</p>
+          <p>{t('inspector.empty')}</p>
         </div>
       ) : (
         <>
         <div className="inspector-summary">
-          Ultima richiesta · {snapshot.messages.length} messaggi · {snapshot.estimatedTokens} token stimati
+          {t('inspector.summary', { messages: snapshot.messages.length, tokens: snapshot.estimatedTokens })}
         </div>
         <div className="inspector-grid">
           <div className="inspector-metrics">
             <div>
-              <span>Token stimati</span>
+              <span>{t('inspector.estimatedTokens')}</span>
               <strong>{snapshot.estimatedTokens}</strong>
             </div>
             <div>
-              <span>Messaggi in contesto</span>
+              <span>{t('inspector.contextMessages')}</span>
               <strong>{snapshot.messages.length}</strong>
             </div>
             <div>
-              <span>Messaggi rimossi</span>
+              <span>{t('inspector.removedMessages')}</span>
               <strong>{snapshot.trimmed}</strong>
             </div>
             <div>
-              <span>Immagini</span>
+              <span>{t('inspector.images')}</span>
               <strong>{snapshot.messages.reduce((sum, item) => sum + item.images, 0)}</strong>
             </div>
           </div>
           <div className="inspector-block">
-            <h4>System prompt</h4>
+            <h4>{t('inspector.systemPrompt')}</h4>
             <pre>{snapshot.system}</pre>
           </div>
           <div className="inspector-block">
-            <h4>Anchor del contesto</h4>
-            <pre>{snapshot.reference || 'Nessun documento allegato.'}</pre>
+            <h4>{t('inspector.contextAnchor')}</h4>
+            <pre>{snapshot.reference || t('inspector.noDocument')}</pre>
           </div>
           <div className="inspector-block">
-            <h4>Cronologia inviata</h4>
+            <h4>{t('inspector.historySent')}</h4>
             <pre>
               {snapshot.messages
                 .map(
@@ -70,10 +73,10 @@ export function Inspector({ snapshot, onExport, onClose }: InspectorProps) {
 
       <div className="modal-actions">
         <button type="button" className="ghost-button" onClick={() => onExport('csv')}>
-          <Download size={14} /> Esporta CSV
+          <Download size={14} /> {t('inspector.exportCsv')}
         </button>
         <button type="button" className="ghost-button" onClick={() => onExport('json')}>
-          <Download size={14} /> Esporta JSON
+          <Download size={14} /> {t('inspector.exportJson')}
         </button>
       </div>
     </Modal>
