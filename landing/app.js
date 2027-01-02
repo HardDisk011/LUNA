@@ -80,14 +80,14 @@
   }
 
   /* ------------------------------------------------------------------------
-     Platform details — exact formats & commands from README.md 2.3.0
+     Platform details — exact formats & commands from README.md 2.4.0
      ------------------------------------------------------------------------ */
   const PLATFORMS = {
     macos: {
       eyebrow: 'macOS · Built from source',
       title: 'Apple Silicon',
       summary: 'Electron desktop app with a bundled Python sidecar. No macOS runner in the release workflows, so builds are produced locally.',
-      format: 'LUNA-2.3.0-arm64.dmg (local build)',
+      format: 'LUNA-2.4.0-arm64.dmg (local build)',
       arch: 'Apple Silicon (arm64)',
       modes: 'Local (llama.cpp / Ollama) and BYOK',
       actions: [
@@ -100,7 +100,7 @@
       eyebrow: 'Windows · GitHub Release',
       title: 'Windows x64',
       summary: 'Electron desktop app with a bundled Windows Python runtime and backend. Choose your install directory; user data is preserved on uninstall.',
-      format: 'LUNA-2.3.0-x64.exe (NSIS installer)',
+      format: 'LUNA-2.4.0-x64.exe (NSIS installer)',
       arch: 'Windows x64',
       modes: 'Local (llama.cpp / Ollama) and BYOK',
       actions: [
@@ -113,7 +113,7 @@
       eyebrow: 'Linux · GitHub Release',
       title: 'Linux x64 / arm64',
       summary: 'Electron desktop app distributed as AppImage and .deb packages. A distro-agnostic installer picks the right architecture for you.',
-      format: 'LUNA-2.3.0-linux-x86_64.AppImage / .deb',
+      format: 'LUNA-2.4.0-linux-x86_64.AppImage / .deb',
       arch: 'x64 and arm64',
       modes: 'Local (llama.cpp / Ollama) and BYOK',
       actions: [
@@ -126,7 +126,7 @@
       eyebrow: 'Android · Two editions',
       title: 'LUNA in your pocket',
       summary: 'Choose BYOK to connect your own OpenAI-compatible provider, or Selfhosted to reach Ollama on a server you control over LAN or VPN.',
-      format: 'app-debug.apk · luna-selfhosted-2.3.0-{debug,release}.apk',
+      format: 'app-debug.apk · luna-selfhosted-2.4.0-{debug,release}.apk',
       arch: 'Android 7.0+ (API 24)',
       modes: 'BYOK or self-hosted gateway (no local Python backend)',
       actions: [
@@ -136,17 +136,17 @@
       code: 'curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-selfhosted-server.sh | sudo bash',
     },
     web: {
-      eyebrow: 'Web / PWA · Run locally',
-      title: 'Browser edition',
-      summary: 'The FastAPI backend runs on 127.0.0.1 and serves the built React app from the same origin. There is no hosted L.U.N.A. web app.',
-      format: 'http://localhost:8000 (local PWA)',
-      arch: 'Python 3.9+ · Node.js 20+',
-      modes: 'Local (Ollama / llama.cpp) and BYOK',
+      eyebrow: 'Web / PWA · Bundled with your server',
+      title: 'Self-hosted Web app',
+      summary: 'The self-hosted installer bundles the browser app and admin dashboard on your Linux server. Open it in any browser and your chats, notes and flashcards sync with every connected device. There is no hosted L.U.N.A. web app.',
+      format: 'luna-selfhosted-web.tar.gz · http://<server>:3210/',
+      arch: 'Linux server · Python 3.9+ · Ollama',
+      modes: 'Self-hosted (synced SQLite state), BYOK, local dev',
       actions: [
-        { label: 'Web setup guide', href: 'https://github.com/HardDisk011/LUNA#1-web-edition-browser--local-python-backend' },
+        { label: 'Self-hosted setup', href: 'https://github.com/HardDisk011/LUNA#6-android--selfhosted-edition' },
         { label: 'Documentation', href: README },
       ],
-      code: './run.sh',
+      code: 'curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-selfhosted-server.sh | sudo bash',
     },
   }
 

@@ -20,7 +20,7 @@ const CSP = [
   "media-src 'self' data: blob:",
   "worker-src 'self' blob:",
   "child-src 'self' blob:",
-  "connect-src 'self' app: http://127.0.0.1:* http://localhost:* ws://localhost:*",
+  "connect-src 'self' app: http: https: ws: wss:",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'none'",

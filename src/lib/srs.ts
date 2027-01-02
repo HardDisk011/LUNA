@@ -13,6 +13,7 @@ export interface SRSCard {
   lapses: number
   lastReviewed: number | null
   createdAt: number
+  updatedAt: number
 }
 
 const KEY = 'luna-srs-cards-v1'
@@ -35,6 +36,11 @@ const normalize = (value: unknown): SRSCard | null => {
     lapses: typeof item.lapses === 'number' ? item.lapses : 0,
     lastReviewed: typeof item.lastReviewed === 'number' ? item.lastReviewed : null,
     createdAt: typeof item.createdAt === 'number' ? item.createdAt : Date.now(),
+    updatedAt: Math.max(
+      typeof item.updatedAt === 'number' ? item.updatedAt : 0,
+      typeof item.lastReviewed === 'number' ? item.lastReviewed : 0,
+      typeof item.createdAt === 'number' ? item.createdAt : 0,
+    ),
   }
 }
 
@@ -60,7 +66,7 @@ export function saveCards(cards: SRSCard[]): void {
 }
 
 export function schedule(card: SRSCard, grade: Grade, now = Date.now()): SRSCard {
-  const next: SRSCard = { ...card, lastReviewed: now, reps: card.reps + 1 }
+  const next: SRSCard = { ...card, lastReviewed: now, reps: card.reps + 1, updatedAt: now }
   switch (grade) {
     case 'again':
       next.ease = Math.max(1.3, card.ease - 0.2)
@@ -127,6 +133,7 @@ export function addCards(
       lapses: 0,
       lastReviewed: null,
       createdAt: now,
+      updatedAt: now,
     })
   }
   return { cards: [...fresh, ...cards], added: fresh.length }

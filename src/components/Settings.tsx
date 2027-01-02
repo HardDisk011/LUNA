@@ -5,7 +5,14 @@ import { PERSONA_PRESETS } from '../lib/persona'
 import { isNativeMobile, isSelfhostedEdition } from '../lib/platform'
 import { checkSelfhosted, listSelfhostedModels, normalizeSelfhostedHost } from '../lib/selfhosted'
 import type { PromptPreset } from '../lib/presets'
-import { DEFAULT_SETTINGS, type Accent, type ChatSettings, type UiScale } from '../lib/settings'
+import {
+  DEFAULT_SETTINGS,
+  SELFHOSTED_HOST_KEY,
+  SELFHOSTED_TOKEN_KEY,
+  type Accent,
+  type ChatSettings,
+  type UiScale,
+} from '../lib/settings'
 import { LANG_LABELS, useI18n, type Lang } from '../lib/i18n'
 import { downloadBackup, importBackup, parseBackup } from '../lib/backup'
 import { Modal } from './Modal'
@@ -15,6 +22,8 @@ interface SettingsProps {
   onChange: (settings: ChatSettings) => void
   presets: PromptPreset[]
   onPresetsChange: (presets: PromptPreset[]) => void
+  sync?: { state: 'idle' | 'syncing' | 'synced' | 'error'; rev: number | null } | null
+  onSync?: () => void
   onClose: () => void
 }
 
@@ -41,7 +50,7 @@ function parsePairingLink(raw: string): { host: string; token: string } | null {
   }
 }
 
-export function Settings({ settings, onChange, presets, onPresetsChange, onClose }: SettingsProps) {
+export function Settings({ settings, onChange, presets, onPresetsChange, sync, onSync, onClose }: SettingsProps) {
   const { t } = useI18n()
   const [presetName, setPresetName] = useState('')
   const [testing, setTesting] = useState(false)
@@ -51,8 +60,15 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
   const [pairStatus, setPairStatus] = useState<string | null>(null)
   const [backupStatus, setBackupStatus] = useState<string | null>(null)
   const fileRef = useRef<HTMLInputElement | null>(null)
-  const update = <K extends keyof ChatSettings>(key: K, value: ChatSettings[K]) =>
+  const update = <K extends keyof ChatSettings>(key: K, value: ChatSettings[K]) => {
+    try {
+      if (key === 'selfhostedHost') localStorage.setItem(SELFHOSTED_HOST_KEY, String(value ?? ''))
+      if (key === 'selfhostedToken') localStorage.setItem(SELFHOSTED_TOKEN_KEY, String(value ?? ''))
+    } catch {
+      return
+    }
     onChange({ ...settings, [key]: value })
+  }
 
   const testServer = async () => {
     setTesting(true)
@@ -135,13 +151,28 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
     }
   }
 
+  let adminUrl = ''
+  try {
+    adminUrl = `${normalizeSelfhostedHost(settings.selfhostedHost)}/admin`
+  } catch {}
+
   const applyPairing = () => {
     const parsed = parsePairingLink(pairLink)
     if (!parsed) {
       setPairStatus(t('settings.pairInvalid'))
       return
     }
-    onChange({ ...settings, selfhostedHost: parsed.host, selfhostedToken: parsed.token || settings.selfhostedToken })
+    const token = parsed.token || settings.selfhostedToken
+    onChange({
+      ...settings,
+      provider: 'selfhosted',
+      selfhostedHost: parsed.host,
+      selfhostedToken: token,
+    })
+    try {
+      localStorage.setItem(SELFHOSTED_HOST_KEY, parsed.host)
+      if (token) localStorage.setItem(SELFHOSTED_TOKEN_KEY, token)
+    } catch {}
     setPairStatus(t('settings.pairSuccess'))
   }
 
@@ -276,7 +307,20 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
           </label>
 
           <h3 className="settings-subhead">{t('settings.provider')}</h3>
-          {isSelfhostedEdition() ? (
+          {!isNativeMobile() && (
+            <label className="field-label">
+              {t('settings.providerMode')}
+              <select
+                value={settings.provider}
+                onChange={(event) => update('provider', event.target.value as ChatSettings['provider'])}
+              >
+                <option value="local">{t('settings.providerLocal')}</option>
+                <option value="byok">{t('settings.providerByok')}</option>
+                <option value="selfhosted">{t('settings.providerSelfhosted')}</option>
+              </select>
+            </label>
+          )}
+          {settings.provider === 'selfhosted' || isSelfhostedEdition() ? (
             <>
               <p className="settings-hint">{t('settings.selfhostedHint')}</p>
               <label className="field-label">
@@ -357,6 +401,38 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
                 <p className="field-hint">{t('settings.pairCameraUnavailable')}</p>
                 {pairStatus && <p className="field-hint" role="status">{pairStatus}</p>}
               </div>
+
+              {settings.selfhostedHost.trim() && (
+                <p className="settings-hint">
+                  <a
+                    className="link-inline"
+                    href={adminUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {t('settings.selfhostedAdmin')}
+                  </a>
+                </p>
+              )}
+
+              {sync && (
+                <div className="field-block">
+                  <div className="field-label">
+                    <span>{t('settings.syncTitle')}</span>
+                    <p className="field-hint">{t('settings.syncHint')}</p>
+                  </div>
+                  <div className="row" style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                    <button type="button" className="ghost-button" onClick={onSync} disabled={sync.state === 'syncing'}>
+                      {sync.state === 'syncing' ? t('sync.syncing') : t('sync.syncNow')}
+                    </button>
+                    <p className="field-hint" role="status">
+                      {sync.state === 'error'
+                        ? t('sync.error')
+                        : t('sync.synced', { rev: sync.rev ?? 0 })}
+                    </p>
+                  </div>
+                </div>
+              )}
             </>
           ) : isNativeMobile() ? (
             <p className="settings-hint">
@@ -364,15 +440,7 @@ export function Settings({ settings, onChange, presets, onPresetsChange, onClose
               OpenAI-compatible (anche http:// su una LAN locale, ad esempio Ollama o llama.cpp
               sul tuo computer) e la relativa chiave.
             </p>
-          ) : (
-            <label className="field-label">
-              Modalità
-              <select value={settings.provider} onChange={(event) => update('provider', event.target.value === 'byok' ? 'byok' : 'local')}>
-                <option value="local">Locale (Ollama / motore desktop)</option>
-                <option value="byok">BYOK (API key personale)</option>
-              </select>
-            </label>
-          )}
+          ) : null}
           {settings.provider === 'byok' && (
             <>
               <label className="field-label">

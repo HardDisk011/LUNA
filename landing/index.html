@@ -88,7 +88,7 @@
             <div class="hero-meta">
               <span>No mandatory account</span>
               <span>Local / Self-hosted / BYOK</span>
-              <span>Version 2.3.0</span>
+              <span>Version 2.4.0</span>
             </div>
           </div>
 
@@ -105,7 +105,7 @@
             </div>
             <div class="hero-frame-caption">
               <p class="caption">The real L.U.N.A. workspace</p>
-              <p class="caption">Desktop · v2.3.0</p>
+              <p class="caption">Desktop · v2.4.0</p>
             </div>
           </div>
         </div>
@@ -179,7 +179,7 @@
             </div>
           </aside>
         </div>
-        <p class="caption showcase-footnote">All views above are real screenshots of L.U.N.A. 2.3.0.</p>
+        <p class="caption showcase-footnote">All views above are real screenshots of L.U.N.A. 2.4.0.</p>
       </div>
     </section>
 
@@ -337,7 +337,7 @@
           </div>
 
           <div class="flow-board reveal" role="group" aria-label="Data flow by deployment mode">
-            <div class="flow-label"><span>Data flow</span><span>L.U.N.A. 2.3.0</span></div>
+            <div class="flow-label"><span>Data flow</span><span>L.U.N.A. 2.4.0</span></div>
             <div class="flow-rows">
               <div class="flow-row">
                 <span class="flow-mode">Local</span>
@@ -424,7 +424,7 @@
             <p class="kicker">08 / Open source</p>
             <h2 class="h2" id="oss-title">Built in<br>the open.</h2>
             <p class="body">L.U.N.A. is an open-source project. Read the code, inspect how retrieval and providers work, follow development, or open an issue.</p>
-            <p class="caption">Repository: HardDisk011/LUNA · Current version 2.3.0</p>
+            <p class="caption">Repository: HardDisk011/LUNA · Current version 2.4.0</p>
           </div>
           <div class="oss-list reveal">
             <a href="https://github.com/HardDisk011/LUNA" target="_blank" rel="noopener">
@@ -437,8 +437,8 @@
               <span class="oss-desc">Setup for web, desktop, Android and self-hosting</span>
               <span class="oss-go">Read</span>
             </a>
-            <a href="https://github.com/HardDisk011/LUNA/releases/tag/v2.3.0" target="_blank" rel="noopener">
-              <span class="oss-name">Release v2.3.0</span>
+            <a href="https://github.com/HardDisk011/LUNA/releases/tag/v2.4.0" target="_blank" rel="noopener">
+              <span class="oss-name">Release v2.4.0</span>
               <span class="oss-desc">Current release notes and downloadable builds</span>
               <span class="oss-go">View</span>
             </a>
@@ -488,7 +488,7 @@
             </button>
             <button type="button" class="platform-btn" role="tab" data-platform="web" aria-selected="false" aria-controls="platformPanel" tabindex="-1">
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 12h17M12 3.5c2.5 2.5 4 5.3 4 8.5s-1.5 6-4 8.5c-2.5-2.5-4-5.3-4-8.5s1.5-6 4-8.5Z" stroke="currentColor" stroke-width="1.2"/></svg>
-              <span class="p-name">Web / PWA</span><span class="p-tag">Local</span>
+              <span class="p-name">Web / PWA</span><span class="p-tag">Self-hosted</span>
             </button>
           </div>
 
@@ -497,7 +497,7 @@
             <h3 id="pdTitle">Windows x64</h3>
             <p class="pd-summary" id="pdSummary">Electron desktop app with a bundled Python backend and local engine support.</p>
             <ul class="pd-specs">
-              <li><span class="k">Format</span><span class="v" id="pdFormat">LUNA-2.3.0-x64.exe (NSIS installer)</span></li>
+              <li><span class="k">Format</span><span class="v" id="pdFormat">LUNA-2.4.0-x64.exe (NSIS installer)</span></li>
               <li><span class="k">Architecture</span><span class="v" id="pdArch">x64</span></li>
               <li><span class="k">AI modes</span><span class="v" id="pdModes">Local (llama.cpp / Ollama) and BYOK</span></li>
             </ul>
@@ -536,15 +536,15 @@
             </details>
             <details class="faq-item">
               <summary>Can I host it on my own server?</summary>
-              <div class="faq-answer"><p>Yes. The self-hosted installer sets up a Python gateway and Ollama on Linux, reachable over LAN or VPN from devices such as LUNA Selfhosted for Android. See the <a class="link-inline" href="https://github.com/HardDisk011/LUNA#6-android--selfhosted-edition" target="_blank" rel="noopener">self-hosted documentation</a>.</p></div>
+              <div class="faq-answer"><p>Yes. The self-hosted installer sets up a Python gateway, the bundled Web app with an admin dashboard, SQLite state sync and Ollama on Linux, reachable over LAN or VPN from browser, desktop and Android clients. See the <a class="link-inline" href="https://github.com/HardDisk011/LUNA#6-android--selfhosted-edition" target="_blank" rel="noopener">self-hosted documentation</a>.</p></div>
             </details>
             <details class="faq-item">
               <summary>Which platforms are supported?</summary>
-              <div class="faq-answer"><p>Windows x64, Linux x64/arm64 and Android (BYOK + Selfhosted APKs) have builds on GitHub Releases. macOS Apple Silicon is built locally from source. A local Web/PWA setup runs from the repository.</p></div>
+              <div class="faq-answer"><p>Windows x64, Linux x64/arm64 and Android (BYOK + Selfhosted APKs) have builds on GitHub Releases, along with the bundled self-hosted Web app. macOS Apple Silicon is built locally from source.</p></div>
             </details>
             <details class="faq-item">
               <summary>Where is my data stored?</summary>
-              <div class="faq-answer"><p>Sessions, notes, flashcards and settings are stored locally by the app and can be exported as a JSON backup. In local or self-hosted mode, inference runs on your hardware. In BYOK mode, prompts and selected context are sent to the provider you configure.</p></div>
+              <div class="faq-answer"><p>When connected to your self-hosted server, sessions, notes and flashcards are synced to its SQLite database and stay identical across devices; settings and tokens stay local. Standalone local/BYOK use stores data on the device and can export a JSON backup. In local or self-hosted mode, inference runs on your hardware. In BYOK mode, prompts and selected context are sent to the provider you configure.</p></div>
             </details>
           </div>
         </div>

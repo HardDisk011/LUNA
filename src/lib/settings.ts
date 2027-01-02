@@ -1,5 +1,5 @@
 import { SYSTEM_PROMPT } from './persona'
-import { isNativeMobile, isSelfhostedEdition } from './platform'
+import { isNativeMobile, isSelfhostedEdition, selfhostedRuntime } from './platform'
 import type { Lang } from './i18n'
 
 export type Accent = 'cyan' | 'gold' | 'violet' | 'green'
@@ -57,7 +57,7 @@ function defaultProvider(parsed: Partial<ChatSettings>): AIProvider {
   // Native builds have no bundled Ollama/Python runtime; always use BYOK
   // even when migrating settings from the web/desktop app.
   if (isNativeMobile()) return 'byok'
-  return parsed.provider === 'byok' ? 'byok' : 'local'
+  return parsed.provider === 'byok' || parsed.provider === 'selfhosted' ? parsed.provider : 'local'
 }
 
 export function loadSettings(): ChatSettings {
@@ -110,4 +110,34 @@ export function saveSettings(settings: ChatSettings): void {
   } catch {
     return
   }
+}
+
+export const SELFHOSTED_TOKEN_KEY = 'luna-selfhosted-token'
+export const SELFHOSTED_HOST_KEY = 'luna-selfhosted-host'
+
+let bootstrapped = false
+
+/** Apply pairing/runtime config injected by the self-hosted server before the app renders. */
+export function bootstrapSelfhostedSettings(): ChatSettings {
+  const current = loadSettings()
+  if (bootstrapped) return current
+  bootstrapped = true
+  let token = ''
+  let host = ''
+  try {
+    token = localStorage.getItem(SELFHOSTED_TOKEN_KEY) ?? ''
+    host = localStorage.getItem(SELFHOSTED_HOST_KEY) ?? ''
+  } catch {
+    return current
+  }
+  const runtime = selfhostedRuntime()
+  if (!runtime && !token && !host) return current
+  const next: ChatSettings = {
+    ...current,
+    provider: runtime ? 'selfhosted' : current.provider,
+    selfhostedHost: runtime?.origin || host || current.selfhostedHost,
+    selfhostedToken: token || current.selfhostedToken,
+  }
+  saveSettings(next)
+  return next
 }

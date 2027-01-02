@@ -2,7 +2,7 @@
 
 **L.U.N.A.** (Learning Unified Neural Assistant) is a local-first study assistant built around a React/Vite frontend, a Python FastAPI backend, and a set of platform-specific wrappers. It helps you read and annotate documents, chat with AI models, generate quizzes and flashcards, review with spaced repetition, and keep notes — without depending on a hosted L.U.N.A. service.
 
-Current version: **2.3.1** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
+Current version: **2.4.0** · [GitHub Releases](https://github.com/HardDisk011/LUNA/releases) · Repository: `HardDisk011/LUNA`
 
 > There is no L.U.N.A. cloud account. Where your data and your model inference live depends on the edition you choose (see the edition matrix below).
 
@@ -10,19 +10,21 @@ Current version: **2.3.1** · [GitHub Releases](https://github.com/HardDisk011/L
 
 | Edition | Platform | AI provider(s) | Where inference runs | How to get it | Package / app ID |
 |---|---|---|---|---|---|
-| **Web** | Any modern browser | `local` (Ollama or bundled llama.cpp engine), `byok` | Your machine, or an external OpenAI-compatible API | `./run.sh` or local dev server | `http://localhost:8000` (PWA) |
-| **macOS desktop** | macOS (Apple Silicon, arm64) | `local` (bundled llama.cpp engine / Ollama), `byok` | Your Mac, or an external API | Build locally | `LUNA-<version>-arm64.dmg` · `it.luna.desktop` |
-| **Windows desktop** | Windows x64 | `local` (llama.cpp engine / Ollama), `byok` | Your PC, or an external API | PowerShell installer or GitHub Release | `LUNA-<version>-x64.exe` (NSIS) · `it.luna.desktop` |
-| **Linux desktop** | Linux x64 / arm64 | `local` (llama.cpp engine / Ollama), `byok` | Your machine, or an external API | `install-linux.sh` or GitHub Release | `LUNA-<version>-linux-<arch>.AppImage` / `.deb` · `it.luna.desktop` |
+| **Self-hosted Web** | Any modern browser | `selfhosted` (auto-configured by the server), `byok` | Your Linux server (Ollama via the LUNA gateway), or an external API | Bundled by the self-hosted installer (`/`) | Served by `luna-selfhosted-server.py` on port `3210` (PWA); `luna-selfhosted-web.tar.gz` |
+| **macOS desktop** | macOS (Apple Silicon, arm64) | `local` (bundled llama.cpp engine / Ollama), `byok`, `selfhosted` | Your Mac, an external API, or your self-hosted server | Build locally | `LUNA-<version>-arm64.dmg` · `it.luna.desktop` |
+| **Windows desktop** | Windows x64 | `local` (llama.cpp engine / Ollama), `byok`, `selfhosted` | Your PC, an external API, or your self-hosted server | PowerShell installer or GitHub Release | `LUNA-<version>-x64.exe` (NSIS) · `it.luna.desktop` |
+| **Linux desktop** | Linux x64 / arm64 | `local` (llama.cpp engine / Ollama), `byok`, `selfhosted` | Your machine, an external API, or your self-hosted server | `install-linux.sh` or GitHub Release | `LUNA-<version>-linux-<arch>.AppImage` / `.deb` · `it.luna.desktop` |
 | **Android BYOK** | Android 7.0+ (API 24) | `byok` only | An OpenAI-compatible API you configure | GitHub Release or local Gradle build | `app-debug.apk` (signed release APK/AAB with signing secrets) · `it.luna.mobile` |
 | **Android Selfhosted** | Android 7.0+ (API 24) | `selfhosted` | A Linux server you host (Ollama via the LUNA gateway), or any OpenAI-compatible server | GitHub Release or local Gradle build | `luna-selfhosted-<version>-{debug,release}.apk` · `it.luna.selfhosted` |
 
+There is no separately distributed standalone Web edition: the browser app is bundled with the self-hosted server and shares SQLite state sync across all connected devices.
+
 **Which edition should I use?**
 
-- Want everything on your own computer with a full desktop UI and built-in model engine? → **Web**, **macOS**, **Windows**, or **Linux**.
+- Want everything on your own computer with a full desktop UI and built-in model engine? → **macOS**, **Windows**, or **Linux**.
+- Want one server that keeps chats, notes, and flashcards identical across browser, desktop, and Android? → **Self-hosted** (installer + bundled Web app, Android Selfhosted APK, or desktop pointed at the same server).
 - Want LUNA in your pocket and already pay for an API (OpenAI, OpenRouter, Groq, LM Studio, etc.)? → **Android BYOK**.
-- Want LUNA in your pocket with **no API key and no cloud**, using a GPU/server you own at home? → **Android Selfhosted**.
-- Web/desktop editions also let you switch to BYOK in **Settings → Provider AI** if you prefer an external model.
+- Desktop and bundled Web editions also let you switch to BYOK in **Settings → Provider AI** if you prefer an external model.
 
 ## Shared features
 
@@ -61,14 +63,14 @@ All editions ship the same React frontend and share these capabilities (some dep
 ```
 
 - **Web / desktop** talk to the FastAPI backend on the same machine (or directly to a BYOK API). Desktop Electron spawns a bundled Python sidecar on a random loopback port protected by a per-launch random Bearer token.
+- **Self-hosted clients** (bundled Web app, desktop, Android Selfhosted) talk to the LUNA gateway over LAN/VPN, optionally with a Bearer token, and sync `sessions`, `notes`, and `cards` via `/api/state` (LWW merge with tombstones). Settings and access tokens stay on each device.
 - **Android BYOK** talks directly to the configured OpenAI-compatible endpoint; there is no local Python backend on the device.
-- **Android Selfhosted** talks directly to the configured server endpoint over LAN/VPN, optionally with a Bearer token.
 
 ---
 
-## 1. Web edition (browser + local Python backend)
+## 1. Local development (browser + local Python backend)
 
-Runs the FastAPI backend on `127.0.0.1` and serves the built React app from the same origin. Best for development and for using a local Ollama instance or the bundled llama.cpp engine from any browser.
+Runs the FastAPI backend on `127.0.0.1` and serves the built React app from the same origin. Used for development and for testing a local Ollama instance or the bundled llama.cpp engine from a browser; the distributed browser app is bundled with the self-hosted server (see section 6).
 
 ### Requirements
 
@@ -149,7 +151,7 @@ npm run desktop:dmg        # DMG with bundled Python sidecar
 
 `npm run desktop:dmg` runs `npm run sidecar:build` (`scripts/build-sidecar.sh`) to freeze the Python backend before packaging.
 
-**Artifact:** `release/LUNA-<version>-arm64.dmg` (for 2.3.1: `LUNA-2.3.1-arm64.dmg`). The bundle is unsigned/`identity: null`; on first launch macOS may require **System Settings → Privacy & Security → Open Anyway**.
+**Artifact:** `release/LUNA-<version>-arm64.dmg` (for 2.4.0: `LUNA-2.4.0-arm64.dmg`). The bundle is unsigned/`identity: null`; on first launch macOS may require **System Settings → Privacy & Security → Open Anyway**.
 
 > **CI note:** there is currently no macOS runner in the release workflows, so macOS artifacts are produced from a local build rather than attached automatically to GitHub Releases.
 
@@ -172,13 +174,13 @@ irm https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/install-wind
 Options:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.3.1
+powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Version 2.4.0
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Silent
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Uninstall
 powershell -ExecutionPolicy Bypass -File scripts/install-windows.ps1 -Help
 ```
 
-Environment variables for `irm|iex`: `$env:LUNA_VERSION="2.3.1"`, `$env:LUNA_SILENT="1"`. A `.cmd` wrapper is also provided at `scripts/install-windows.cmd`. The installer detects the existing installation via the Windows registry and can uninstall it cleanly; user data is preserved on uninstall (`deleteAppDataOnUninstall: false`).
+Environment variables for `irm|iex`: `$env:LUNA_VERSION="2.4.0"`, `$env:LUNA_SILENT="1"`. A `.cmd` wrapper is also provided at `scripts/install-windows.cmd`. The installer detects the existing installation via the Windows registry and can uninstall it cleanly; user data is preserved on uninstall (`deleteAppDataOnUninstall: false`).
 
 **Artifact:** `release/LUNA-<version>-x64.exe` (plus `.blockmap` for delta updates).
 
@@ -211,7 +213,7 @@ curl -fsSL https://raw.githubusercontent.com/HardDisk011/LUNA/main/scripts/insta
 Options:
 
 ```bash
-bash scripts/install-linux.sh --version 2.3.1   # specific version (default: latest)
+bash scripts/install-linux.sh --version 2.4.0   # specific version (default: latest)
 bash scripts/install-linux.sh --system           # system-wide under /opt/luna (requires sudo)
 bash scripts/install-linux.sh --user             # current user under ~/.local/opt/luna (default)
 bash scripts/install-linux.sh --deb              # prefer .deb on apt-based systems
@@ -320,7 +322,7 @@ sudo bash scripts/install-selfhosted-server.sh --dir /srv/luna-selfhosted
 sudo bash scripts/install-selfhosted-server.sh --uninstall            # add --purge-ollama to remove Ollama too
 ```
 
-The installer is idempotent: re-running it updates the gateway while preserving the existing port/token/Ollama URL (unless you pass explicit options). On a fresh install it generates a random access token and prints a pairing QR/link for the Android app.
+The installer is idempotent: re-running it updates the gateway while preserving the existing port/token/Ollama URL (unless you pass explicit options). On a fresh install it generates a random access token and prints a pairing QR/link for the Android app, plus the URLs for the bundled Web app (`/`) and the admin dashboard (`/admin`).
 
 | Installer option / env var | Default | Description |
 |---|---|---|
@@ -336,9 +338,16 @@ Gateway endpoints (`scripts/luna-selfhosted-server.py`, runnable standalone with
 
 | Method | Path | Description |
 |---|---|---|
-| `GET` | `/health` (or `/`) | Status, Ollama reachability, model count (`200` ok / `503` degraded). Unauthenticated for monitoring. |
+| `GET` | `/health` | Status, Ollama reachability, model count (`200` ok / `503` degraded). Unauthenticated for monitoring. |
 | `GET` | `/v1/models` (or `/models`) | OpenAI-compatible model list |
 | `POST` | `/v1/chat/completions` (or `/chat/completions`) | OpenAI-compatible chat, streaming SSE (`stream: true`) and JSON; supports vision images, `response_format: {type: "json_object"}`, `temperature`, `max_tokens`, `stop`, and `reasoning_content` |
+| `GET` | `/api/state` | Pull the SQLite state snapshot (`rev`, `sessions`, `notes`, `cards`, `tombstones`) |
+| `POST` | `/api/state` | Push local changes, LWW merge by `updatedAt`, returns the converged snapshot |
+| `DELETE` | `/api/state/item` | Tombstone a single item (`collection`, `id`) |
+| `GET` | `/api/info` | Service status, stats, and whether the bundled Web app is present |
+| `GET` | `/pair` | Pairing page that saves `#token=...` in the browser |
+| `GET` | `/admin` | Web admin dashboard (stats, models, chats, pairing) |
+| `GET` | `/` , `/app/*` | Bundled LUNA Web app (injected with `window.__LUNA_SELFHOSTED__`) |
 | `GET` | `/api/tags` | Ollama-compatible model list |
 | `POST` | `/api/chat` | Ollama-compatible NDJSON chat passthrough |
 
@@ -352,6 +361,12 @@ journalctl -u luna-selfhosted -f
 curl http://127.0.0.1:3210/health
 ollama list
 ```
+
+### Web app and admin dashboard
+
+The installer downloads `luna-selfhosted-web.tar.gz` from the GitHub Release into `/opt/luna-selfhosted/web` (override with `--web-url` / `LUNA_SELFHOSTED_WEB_URL`; when installing from a local checkout with `dist/` present, the installer copies it directly). Opening `http://<server>:3210/` loads the browser app already paired with the server via `window.__LUNA_SELFHOSTED__` and `localStorage['luna-selfhosted-token']`; `/pair#token=...` saves the token on that browser. `/admin` provides the web admin dashboard (stats, models, chats, pairing link/QR) and reuses the saved token.
+
+Any client connected with the same server + token (browser, desktop, Android Selfhosted) exchanges state snapshots at `/api/state`, so chats, notes, and flashcards stay identical on every device. Settings and API keys are never synced.
 
 ### Android app setup
 
@@ -385,10 +400,10 @@ The BYOK `android/` project is never modified. Release signing uses the same `LU
 
 | Edition | Inference | Documents / RAG | Sessions, notes, flashcards | Authentication |
 |---|---|---|---|---|
-| Web | Local Ollama or llama.cpp, or chosen BYOK API | Browser + local backend | Browser `localStorage` | Optional `LUNA_TOKEN` on backend `/api/*` |
-| macOS / Windows / Linux desktop | Bundled llama.cpp engine or local Ollama, or BYOK API | Renderer + local sidecar | Renderer profile `localStorage`; runtime/model files in app data dir | Random per-launch Bearer token between Electron and its sidecar |
+| Self-hosted Web | Your Linux server (gateway → Ollama), or chosen BYOK API | Browser + your server (sent for inference) | Synced to server SQLite via `/api/state` | Optional shared `LUNA_SELFHOSTED_TOKEN` Bearer token |
+| macOS / Windows / Linux desktop | Bundled llama.cpp engine, local Ollama, BYOK API, or your self-hosted server | Renderer + local sidecar, or your server | Renderer profile `localStorage`; synced to server SQLite when `selfhosted` is active | Random per-launch Bearer token between Electron and its sidecar; optional shared `LUNA_SELFHOSTED_TOKEN` |
 | Android BYOK | Configured external OpenAI-compatible API | On-device + provider API (sent for inference) | On-device `localStorage` | Provider API key |
-| Android Selfhosted | Your Linux server (gateway → Ollama), or configured endpoint | On-device + your server (sent for inference) | On-device `localStorage` | Optional shared `LUNA_SELFHOSTED_TOKEN` Bearer token |
+| Android Selfhosted | Your Linux server (gateway → Ollama), or configured endpoint | On-device + your server (sent for inference) | Synced to server SQLite via `/api/state` | Optional shared `LUNA_SELFHOSTED_TOKEN` Bearer token |
 
 Network access beyond the configured provider occurs only for explicit actions (model/runtime downloads, optional web/fetch tools, OCR language data). See the **Settings** panel to change the UI language (Italian, English, Spanish, French, German, Portuguese), provider, persona, accessibility options, and tools.
 
@@ -417,11 +432,11 @@ npm run test:backend  # backend + self-hosted gateway/installer tests (pytest)
 | Workflow | Trigger | What it does |
 |---|---|---|
 | `.github/workflows/ci.yml` | push/PR to `main` | `npm run lint`, `npm run test`, `npm run build`, `pytest` |
-| `.github/workflows/android.yml` | push/PR to `main`, `v*` tags, manual | Builds BYOK debug APK (+ signed APK/AAB on tagged builds with signing secrets), self-hosted debug/release APKs, and attaches them plus the server installer/gateway to GitHub Releases |
+| `.github/workflows/android.yml` | push/PR to `main`, `v*` tags, manual | Builds BYOK debug APK (+ signed APK/AAB on tagged builds with signing secrets), self-hosted debug/release APKs and `luna-selfhosted-web.tar.gz`, and attaches them plus the server installer/gateway to GitHub Releases |
 | `.github/workflows/release-linux.yml` | `v*` tags, published release, manual | Linux AppImage + deb (x64 and arm64) + update metadata |
 | `.github/workflows/release-windows.yml` | `v*` tags, published release, manual | Windows NSIS x64 installer + `.blockmap` + `latest.yml` |
 
-Pushing a `v*` tag (e.g. `v2.3.1`) triggers the release workflows, which create/populate the GitHub Release using `GITHUB_TOKEN`.
+Pushing a `v*` tag (e.g. `v2.4.0`) triggers the release workflows, which create/populate the GitHub Release using `GITHUB_TOKEN`.
 
 ## Troubleshooting
 

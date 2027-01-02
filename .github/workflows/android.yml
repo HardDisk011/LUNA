@@ -43,6 +43,11 @@ jobs:
       - name: Build web
         run: npm run build
 
+      - name: Package self-hosted web bundle
+        run: |
+          mkdir -p release
+          tar -czf release/luna-selfhosted-web.tar.gz -C dist .
+
       - name: Configure Capacitor Android project
         run: node scripts/configure-android.mjs
 
@@ -87,6 +92,7 @@ jobs:
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/debug/*.apk
+            release/luna-selfhosted-web.tar.gz
 
       - name: Build self-hosted Android APKs
         run: npm run mobile:selfhosted:apk

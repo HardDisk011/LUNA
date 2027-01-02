@@ -4,8 +4,10 @@ import { StatusBar, Style } from '@capacitor/status-bar'
 
 import App from './App'
 import { isNativeMobile, isSelfhostedEdition } from './lib/platform'
+import { bootstrapSelfhostedSettings } from './lib/settings'
 import './styles.css'
 
+bootstrapSelfhostedSettings()
 if (isSelfhostedEdition()) document.title = 'L.U.N.A. Self-Hosted'
 
 createRoot(document.getElementById('root')!).render(

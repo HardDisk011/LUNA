@@ -15,7 +15,26 @@ export function isMobileViewport(): boolean {
   return window.matchMedia('(max-width: 860px)').matches
 }
 
-/** Build-time edition: set VITE_LUNA_EDITION=selfhosted for the self-hosted app. */
+export interface SelfhostedRuntime {
+  host?: string
+  origin: string
+  version?: string
+  hasToken?: boolean
+}
+
+declare global {
+  interface Window {
+    __LUNA_SELFHOSTED__?: SelfhostedRuntime
+  }
+}
+
+/** Injected by the self-hosted server when serving the bundled web app. */
+export function selfhostedRuntime(): SelfhostedRuntime | null {
+  if (typeof window === 'undefined') return null
+  return window.__LUNA_SELFHOSTED__ ?? null
+}
+
+/** Build-time edition or runtime web app served by a self-hosted server. */
 export function isSelfhostedEdition(): boolean {
-  return import.meta.env.VITE_LUNA_EDITION === 'selfhosted'
+  return import.meta.env.VITE_LUNA_EDITION === 'selfhosted' || Boolean(selfhostedRuntime())
 }

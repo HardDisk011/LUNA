@@ -15,13 +15,13 @@ export interface ChatSession {
   tags: string[]
 }
 
-interface SerializedFile {
+export interface SerializedFile {
   name: string
   text: string
   source?: { type: string; data: string }
 }
 
-interface SerializedSession extends Omit<ChatSession, 'files'> {
+export interface SerializedSession extends Omit<ChatSession, 'files'> {
   files: SerializedFile[]
 }
 
@@ -206,7 +206,7 @@ const base64ToBlob = (data: string, type: string): Blob => {
   return new Blob([bytes], { type })
 }
 
-const serialize = async (session: ChatSession): Promise<SerializedSession> => ({
+export const serializeSession = async (session: ChatSession): Promise<SerializedSession> => ({
   ...session,
   files: await Promise.all(
     session.files.map(async (file) => ({
@@ -218,6 +218,20 @@ const serialize = async (session: ChatSession): Promise<SerializedSession> => ({
     })),
   ),
 })
+
+export function deserializeSession(raw: Partial<SerializedSession>): ChatSession {
+  const files: ContextFile[] = Array.isArray(raw.files)
+    ? raw.files.map((item) => ({
+        name: typeof item?.name === 'string' ? item.name : 'documento',
+        text: typeof item?.text === 'string' ? item.text : '',
+        source:
+          item?.source && typeof item.source.data === 'string'
+            ? base64ToBlob(item.source.data, item.source.type || 'application/pdf')
+            : undefined,
+      }))
+    : []
+  return normalizeSession({ ...raw, files })
+}
 
 const toMarkdown = (session: ChatSession) => {
   const lines = [
@@ -243,13 +257,13 @@ export async function exportSession(session: ChatSession, format: 'json' | 'md' 
     downloadBlob(blob, `luna-sessione-${new Date(session.updatedAt).toISOString().slice(0, 10)}.md`)
     return
   }
-  const serialized = await serialize(session)
+  const serialized = await serializeSession(session)
   const blob = new Blob([JSON.stringify(serialized, null, 2)], { type: 'application/json;charset=utf-8' })
   downloadBlob(blob, `luna-sessione-${new Date(session.updatedAt).toISOString().slice(0, 10)}.json`)
 }
 
 export async function exportSessions(sessions: ChatSession[]): Promise<void> {
-  const serialized = await Promise.all(sessions.map(serialize))
+  const serialized = await Promise.all(sessions.map(serializeSession))
   const blob = new Blob([JSON.stringify({ version: 1, exportedAt: Date.now(), sessions: serialized }, null, 2)], {
     type: 'application/json;charset=utf-8',
   })
@@ -258,18 +272,9 @@ export async function exportSessions(sessions: ChatSession[]): Promise<void> {
 
 const parseSession = (parsed: Partial<SerializedSession>): ChatSession => {
   if (!Array.isArray(parsed.messages)) throw new Error('File sessione non valido.')
-  const files: ContextFile[] = Array.isArray(parsed.files)
-    ? parsed.files.map((item) => ({
-        name: typeof item.name === 'string' ? item.name : 'documento',
-        text: typeof item.text === 'string' ? item.text : '',
-        source:
-          item.source && typeof item.source.data === 'string'
-            ? base64ToBlob(item.source.data, item.source.type || 'application/pdf')
-            : undefined,
-      }))
-    : []
   const now = Date.now()
-  return normalizeSession({
+  return deserializeSession({
+    ...parsed,
     id: globalThis.crypto?.randomUUID?.() ?? `${now}-${Math.random().toString(16).slice(2)}`,
     title:
       typeof parsed.title === 'string' && parsed.title
@@ -277,13 +282,6 @@ const parseSession = (parsed: Partial<SerializedSession>): ChatSession => {
         : sessionTitle(parsed.messages as ChatMessage[]),
     createdAt: typeof parsed.createdAt === 'number' ? parsed.createdAt : now,
     updatedAt: now,
-    model: typeof parsed.model === 'string' ? parsed.model : '',
-    messages: parsed.messages as ChatMessage[],
-    files,
-    images: Array.isArray(parsed.images) ? (parsed.images as ContextImage[]) : [],
-    summary: typeof parsed.summary === 'string' ? parsed.summary : '',
-    facts: Array.isArray(parsed.facts) ? parsed.facts.filter((fact): fact is string => typeof fact === 'string') : [],
-    tags: Array.isArray(parsed.tags) ? (parsed.tags as string[]) : [],
   })
 }
 

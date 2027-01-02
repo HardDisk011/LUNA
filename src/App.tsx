@@ -45,6 +45,7 @@ import { isRemoteProvider, streamAI } from './lib/ai'
 import { buildContextIndex, formatRetrieved, retrieve, sourceLabel, sourcePage } from './lib/rag'
 import { checkSelfhosted, listSelfhostedModels, normalizeSelfhostedHost } from './lib/selfhosted'
 import { loadSettings, saveSettings, type ChatSettings } from './lib/settings'
+import { syncTarget, syncWorkspace } from './lib/sync'
 import {
   createSession,
   deleteSessionRecord,
@@ -122,6 +123,8 @@ export default function App() {
   const [notes, setNotes] = useState<Note[]>(() => loadNotes())
   const [cards, setCards] = useState<SRSCard[]>(() => loadCards())
   const [verifyMessage, setVerifyMessage] = useState<ChatMessage | null>(null)
+  const [syncState, setSyncState] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle')
+  const [syncRev, setSyncRev] = useState<number | null>(null)
 
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [sessionsOpen, setSessionsOpen] = useState(false)
@@ -143,10 +146,18 @@ export default function App() {
   const pullAbort = useRef<AbortController | null>(null)
   const indexAbort = useRef<AbortController | null>(null)
   const sessionsRef = useRef(sessions)
+  const settingsRef = useRef(settings)
+  const syncBusy = useRef(false)
+  const lastSyncedRev = useRef<number | null>(null)
+  const resetWorkspaceRef = useRef<() => void>(() => {})
 
   useEffect(() => {
     sessionsRef.current = sessions
   }, [sessions])
+
+  useEffect(() => {
+    settingsRef.current = settings
+  }, [settings])
 
   useEffect(() => {
     let alive = true
@@ -273,6 +284,88 @@ export default function App() {
     const handle = window.setTimeout(persistSession, 400)
     return () => window.clearTimeout(handle)
   }, [hydrated, persistSession])
+
+  const activeSyncTarget = useMemo(
+    () => syncTarget(settings),
+    [settings.provider, settings.selfhostedHost, settings.selfhostedToken],
+  )
+
+  const applySyncedWorkspace = useCallback(() => {
+    void Promise.all([loadSessions(), Promise.resolve(loadNotes()), Promise.resolve(loadCards())]).then(
+      ([found, foundNotes, foundCards]) => {
+        sessionsRef.current = found
+        setSessions(found)
+        setNotes(foundNotes)
+        setCards(foundCards)
+        const active = found.find((session) => session.id === sessionId) ?? found[0]
+        if (active) {
+          if (active.id !== sessionId) {
+            resetWorkspaceRef.current()
+            setSessionId(active.id)
+          }
+          setMessages(active.messages)
+          setFiles(active.files)
+          setImages(active.images ?? [])
+          setMemorySummary(active.summary)
+          setMemoryFacts(active.facts)
+          if (active.model) setActiveModel(active.model)
+        } else {
+          resetWorkspaceRef.current()
+          setSessionId(createSession(activeModel).id)
+        }
+      },
+    )
+  }, [activeModel, sessionId])
+
+  const runSync = useCallback(async () => {
+    if (streamingRef.current || syncBusy.current || !syncTarget(settingsRef.current)) return
+    syncBusy.current = true
+    setSyncState('syncing')
+    try {
+      persistSession()
+      const result = await syncWorkspace(settingsRef.current)
+      if (result.ok) {
+        setSyncState('synced')
+        setSyncRev(result.rev)
+        if (result.rev !== lastSyncedRev.current || result.pushed > 0 || result.pulled > 0) {
+          lastSyncedRev.current = result.rev
+          applySyncedWorkspace()
+        }
+      } else {
+        setSyncState('error')
+      }
+    } finally {
+      syncBusy.current = false
+    }
+  }, [applySyncedWorkspace, persistSession])
+
+  const runSyncRef = useRef(runSync)
+  useEffect(() => {
+    runSyncRef.current = runSync
+  }, [runSync])
+
+  useEffect(() => {
+    if (!activeSyncTarget || !hydrated) return
+    lastSyncedRev.current = null
+    void runSyncRef.current()
+    const timer = window.setInterval(() => void runSyncRef.current(), 12000)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') void runSyncRef.current()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('online', onVisible)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('online', onVisible)
+    }
+  }, [activeSyncTarget, hydrated])
+
+  useEffect(() => {
+    if (!activeSyncTarget || !hydrated || streaming) return
+    const handle = window.setTimeout(() => void runSyncRef.current(), 2500)
+    return () => window.clearTimeout(handle)
+  }, [activeSyncTarget, hydrated, streaming, sessions, notes, cards])
 
   useEffect(() => {
     const root = document.documentElement.dataset
@@ -415,6 +508,10 @@ export default function App() {
     setMemorySummary('')
     setMemoryFacts([])
   }, [])
+
+  useEffect(() => {
+    resetWorkspaceRef.current = resetWorkspace
+  }, [resetWorkspace])
 
   const newSession = () => {
     persistSession()
@@ -1051,6 +1148,18 @@ export default function App() {
         <div className="topbar-status">
           <span className={`status-dot ${online ? 'status-dot--live' : ''}`} />
           <span className="muted topbar-online">{online ? 'ONLINE' : 'OFFLINE'}</span>
+          {activeSyncTarget && (
+            <span
+              className="muted topbar-hide-mobile"
+              title={syncState === 'error' ? i18n.t('sync.error') : i18n.t('sync.rev', { rev: syncRev ?? 0 })}
+            >
+              {syncState === 'syncing'
+                ? i18n.t('sync.syncing')
+                : syncState === 'error'
+                  ? i18n.t('sync.errorShort')
+                  : i18n.t('sync.syncedShort')}
+            </span>
+          )}
           <button type="button" className="ghost-button topbar-hide-mobile" onClick={() => setShowIntro(true)}>Intro</button>
           <button type="button" className="icon-button mobile-only" title="Comandi" aria-label="Comandi" onClick={() => setPaletteOpen(true)}>
             <LayoutGrid size={16} />
@@ -1164,6 +1273,8 @@ export default function App() {
           onChange={setSettings}
           presets={presets}
           onPresetsChange={setPresets}
+          sync={activeSyncTarget ? { state: syncState, rev: syncRev } : null}
+          onSync={() => void runSync()}
           onClose={() => setSettingsOpen(false)}
         />
       )}

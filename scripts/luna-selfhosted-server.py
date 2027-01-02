@@ -60,7 +60,7 @@ OLLAMA = os.environ.get("LUNA_SELFHOSTED_OLLAMA", "http://127.0.0.1:11434").rstr
 HOST = os.environ.get("LUNA_SELFHOSTED_HOST", "0.0.0.0")
 PORT = int(os.environ.get("LUNA_SELFHOSTED_PORT", "3210"))
 TOKEN = os.environ.get("LUNA_SELFHOSTED_TOKEN", "").strip()
-VERSION = os.environ.get("LUNA_SELFHOSTED_VERSION", "2.3.1")
+VERSION = os.environ.get("LUNA_SELFHOSTED_VERSION", "2.4.0")
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 DATA_DIR = os.environ.get("LUNA_SELFHOSTED_DATA_DIR", os.path.join(SCRIPT_DIR, "data"))
 WEB_DIR = os.environ.get("LUNA_SELFHOSTED_WEB_DIR", os.path.join(SCRIPT_DIR, "web"))
@@ -441,7 +441,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px s
 </div>
 <script>
 const $=id=>document.getElementById(id);
-let token=localStorage.getItem('luna-admin-token')||'';
+let token=localStorage.getItem('luna-admin-token')||localStorage.getItem('luna-selfhosted-token')||'';
 let rev=0, snapshot=null;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(path,opts={}){
@@ -460,7 +460,7 @@ function bytes(n){return n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?(n/1024).
 function fmt(ts){return ts?new Date(ts).toLocaleString():'—';}
 function fmtSize(n){return n?bytes(n):'—';}
 function unlock(){ $('login').classList.add('hidden');$('app').classList.remove('hidden'); }
-function lock(){ localStorage.removeItem('luna-admin-token');token='';$('app').classList.add('hidden');$('login').classList.remove('hidden'); }
+function lock(){ localStorage.removeItem('luna-admin-token');localStorage.removeItem('luna-selfhosted-token');token='';$('app').classList.add('hidden');$('login').classList.remove('hidden'); }
 $('loginBtn').onclick=async()=>{
   token=$('tokenInput').value.trim();show('loginMsg','Checking token…');
   try{ await api('/api/state'); localStorage.setItem('luna-admin-token',token);unlock();await refreshAll(); }
@@ -782,7 +782,8 @@ class Handler(BaseHTTPRequestHandler):
             })
             inject = (
                 f'<script>window.__LUNA_SELFHOSTED__={config};'
-                "try{var h=location.hash.slice(1);if(h.startsWith('token=')){"
+                "try{localStorage.setItem('luna-selfhosted-host',window.__LUNA_SELFHOSTED__.origin);"
+                "var h=location.hash.slice(1);if(h.startsWith('token=')){"
                 "localStorage.setItem('luna-selfhosted-token',decodeURIComponent(h.slice(6)));"
                 "history.replaceState(null,'',location.pathname);}}catch(e){}</script>"
             )
